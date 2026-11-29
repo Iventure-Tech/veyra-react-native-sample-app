@@ -617,7 +617,6 @@ await Veyra.initialize(customerId, {
 |---|---|---|
 | `requestTimeoutSeconds` | Optional | The longest the wallet SDK waits for one backend call, whole seconds 5–60. Unset means 60 s (§4.3). |
 | `requireAdditionalQrAuthenticationPrompt` | Optional | Default `true`: show the authentication sheet before every QR payment. `false` skips it when the phone's secure hardware confirms a recent unlock — see *Skipping the sheet after a recent unlock* in §6.5. |
-| `statusPollFirstGapSeconds` | Optional | How often the wallet SDK checks an open payment's status (and an approved payment's credit confirmation) in the first 2 minutes after its status last changed, whole seconds. Unset means 3 s; a value below 2 is raised to 2, and the SDK logs one warning. A fractional value makes `initialize` reject with `INVALID_CONFIGURATION`. The full schedule is in §6.6. |
 | `cdcvmPayTitle` / `cdcvmPaySubtitle` / `cdcvmShowQrTitle` / `cdcvmShowQrSubtitle` / `cdcvmAllowDeviceCredential` | Optional | The authentication sheet's wording and whether it offers the device passcode (§6.5). |
 
 
@@ -626,10 +625,9 @@ await Veyra.initialize(customerId, {
 | `softpos` key | Required | Description |
 |---|---|---|
 | `requestTimeoutSeconds` | Optional | The longest the SoftPOS SDK waits for one backend call, whole seconds 5–60. Unset means 60 s (§4.3). |
-| `statusPollFirstGapSeconds` | Optional | How often the SoftPOS SDK checks an open payment's status in the first 2 minutes after its status last changed, whole seconds. Unset means 3 s; a value below 2 is raised to 2, and the SDK logs one warning. A fractional value makes `initialize` reject with `INVALID_CONFIGURATION`. The full schedule is in §6.6. |
 
 ```ts
-softpos: { environment: 'TEST', paymentAppProviderId, statusPollFirstGapSeconds: 3 },
+softpos: { environment: 'TEST', paymentAppProviderId, requestTimeoutSeconds: 30 },
 ```
 
 ## 5. Sessions — how payment screens work in React Native
@@ -1144,33 +1142,45 @@ learned yet", not "no order id". For display and reconciliation — receipts and
 refreshes key off `transactionHash` / `merchantTransactionReference`.
 
 **How the SDK waits for a `PENDING` or `ACCEPTED` row.** You do not have to poll, schedule
-anything, or keep a screen open — the native SDK under the bridge asks on its own, for **30 days**
-from the transaction date, then stops asking.
+anything, or keep a screen open: the native SDK under the bridge asks on its own, across every
+screen, while your app is in the foreground.
 
-- **Merchant (`softpos`) and wallet alike:** each payment is timed from **when its status last
-  changed** (when it was taken, and again at each change, `'PENDING'` → `'ACCEPTED'` say), and the
-  wait is counted from when the previous answer came back, so there are never two checks out for
-  one payment:
+- **The gateway sets the pace**, for the merchant (`softpos`) and the wallet alike. Every status
+  and credit-confirmation answer carries a poll table: bands by the time since the payment's
+  status last changed, how often to ask in each band, a jitter, and when to stop asking. An issuer
+  can have its own table; the SDK follows the one each answer carries, so a change to the table
+  needs no SDK or app update. Each payment is timed from **when its status last changed** (when it
+  was taken, and again at each change, `'PENDING'` → `'ACCEPTED'` say), and the wait is counted
+  from when the previous answer came back, so there are never two checks out for one payment.
+  Each wait is spread by the table's jitter, so phones don't ask in step.
+- **Before the first answer.** A phone that has never had an answer uses the SDK's built-in
+  table; after that it uses the last table it saved. The built-in table, with 10% jitter, stops
+  asking 30 days after the payment:
 
   | Since the last status change | Checked every |
   |---|---|
-  | under 2 minutes | 3 s, or the `statusPollFirstGapSeconds` you set (at least 2 s), each SDK its own: wallet §4.4, SoftPOS §4.5 |
-  | 2–5 minutes | 10 s |
-  | 5–10 minutes | 30 s |
-  | 10–60 minutes | 5 minutes |
-  | 1–24 hours | 30 minutes |
+  | under 3 minutes | 5 s |
+  | 3–10 minutes | 20 s |
+  | 10–30 minutes | 2 minutes |
+  | 30 minutes–5 hours | 10 minutes |
+  | 5–24 hours | 1 hour |
   | after that | once a day |
 
-  A failed check (no network, a timeout) doesn't restart the clock and waits twice the gap; a
-  payment handed to a person for reconciliation is checked at most every 2 minutes.
+- **When a check fails.** With no network, the SDK waits the normal gap and asks again. On a
+  `429` it waits as long as the gateway's `Retry-After` says. On any other failure or a timeout,
+  the gap doubles with each failure in a row, up to 8 times the normal gap, and goes back to
+  normal on the next answer or when the app returns to the foreground. A failed check never
+  restarts the clock and never changes the row. A payment handed to a person for reconciliation
+  is checked at most every 2 minutes.
+- **In the background** the SDK doesn't ask. When the app returns to the foreground, every open
+  payment is checked once at once, and a payment its table had stopped is asked once more, so a
+  stop the gateway has since lengthened picks it up again.
   `softpos.observeTransactionResolved` and `wallet.observeTransactionResolved` fire at
-  `'ACCEPTED'` and again at the final status, so your app needs no polling loop of its own. The
-  checks run while the app runs, across every screen; when the app returns to the foreground
-  every open payment is checked once at once.
-- **Credit confirmation** (both sides) runs on the same schedule, timed from the approval, and
-  ends `'UNABLE_TO_CONFIRM'` after 30 days.
+  `'ACCEPTED'` and again at the final status, so your app needs no polling loop of its own.
+- **Credit confirmation** (both sides) runs the same way, timed from the approval, and ends
+  `'UNABLE_TO_CONFIRM'` at the table's stop (30 days by default).
 
-**Stopping is not an outcome.** At 30 days the row keeps whatever status it has — still
+**Stopping is not an outcome.** At the table's stop (30 days by default) the row keeps whatever status it has — still
 `'PENDING'`, which is still true — and simply leaves the poll list. The SDK never writes
 `'FAILED'`, `'DECLINED'` or any verdict of its own; only the backend decides what a payment
 was. The same holds for an `'ACCEPTED'` row. Treat a long-`'PENDING'` row as *unresolved*, not failed, however old it is.
@@ -1218,7 +1228,7 @@ it never changes or restates the payment outcome.
 
 **The SDK does the checking; your screen renders the stored row and listens.** Once a
 payment is approved, the native SDK asks the gateway on the status schedule (§6.6), timed from
-the approval, for up to **30 days**, app-scoped: it keeps going across every screen and no
+the approval, until the table's stop (**30 days** by default), app-scoped: it keeps going across every screen and no
 screen starts or stops it. The answer is written to the stored row and announced through
 `wallet.observeCreditConfirmation` (below). Read the row when a detail screen opens, and update
 it from the event while it is open.
@@ -1813,7 +1823,7 @@ from the stored `creditConfirmationStatus` (the iOS path, and the merchant-QR pa
 the settle can't carry the supported flag and the SDK learns it moments later).
 
 **The polling is SDK-owned and app-scoped, never screen-scoped**: leaving the result
-screen changes nothing — the SDK keeps polling while the app runs, persists the answer
+screen changes nothing — the SDK keeps polling while the app is in the foreground, persists the answer
 onto the stored row, and screens that re-read the store on focus (as the sample's
 transactions screen does) show the updated state on return.
 

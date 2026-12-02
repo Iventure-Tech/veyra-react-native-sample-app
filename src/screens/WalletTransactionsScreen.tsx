@@ -52,6 +52,25 @@ function isOpen(t: TransactionSummary | null | undefined): boolean {
 }
 
 /**
+ * Does this row have a receipt? Only an APPROVED, DECLINED or FAILED payment has one. A PENDING or
+ * ACCEPTED payment has none yet (a scan is refused `PAYMENT_NOT_CONFIRMED`), and a RETRY was never
+ * sent to the bank, so it never has one. Neither receipt option is offered otherwise; a refresh
+ * that turns the row APPROVED, DECLINED or FAILED brings them back.
+ */
+function hasReceipt(t: TransactionSummary): boolean {
+  const stated = (t.authorizationStatus ?? '').trim().toUpperCase();
+  return ['APPROVED', 'DECLINED', 'FAILED'].includes(stated);
+}
+
+/** Why a row offers no receipt: a RETRY never will; anything else is not final yet. */
+function noReceiptText(t: TransactionSummary): string {
+  const stated = (t.authorizationStatus ?? '').trim().toUpperCase();
+  return stated === 'RETRY'
+    ? 'No receipt: the payment was not sent to the bank.'
+    : 'No receipt until the payment is final.';
+}
+
+/**
  * Wallet history: rows open a transaction detail with its receipt — or a scanner to
  * capture the merchant's receipt QR **bound to this transaction** (the SDK rejects a
  * receipt whose hash doesn't match).
@@ -318,7 +337,10 @@ export function WalletTransactionsScreen({
               {statusNote ? <Text style={styles.meta}>{statusNote}</Text> : null}
             </>
           ) : null}
-          {t.transactionHash ? (
+          {t.transactionHash && !hasReceipt(t) ? (
+            <Text style={styles.meta}>{noReceiptText(t)}</Text>
+          ) : null}
+          {t.transactionHash && hasReceipt(t) ? (
             <>
               <Button title="View receipt" onPress={() => openReceipt(t.transactionHash!)} />
               <Button

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import QRCode from 'react-native-qrcode-svg';
@@ -144,8 +144,11 @@ export function MerchantTransactionsScreen({
   );
 
   const showReceipt = async (reference: string) => {
+    // Null while the payment is PENDING or ACCEPTED (no receipt until it is final), or when the
+    // reference is unknown. Say so rather than leave the tap doing nothing.
     const r = await softpos.getReceipt(reference).catch(() => null);
     if (r) setReceipt(r);
+    else Alert.alert('No receipt yet', 'A receipt is available once the payment is final.');
   };
 
   if (detail) {

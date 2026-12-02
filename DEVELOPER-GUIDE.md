@@ -1104,7 +1104,8 @@ message }`). The receipt is checked and stored on the phone — nothing is sent 
 two statuses: `'APPROVED'` with the stored `receipt`, or `'FAILED'` with `receipt: null` and the
 reason. No receipt exists while a payment is `'PENDING'` or `'ACCEPTED'`, and a scan for one is
 refused `PAYMENT_NOT_CONFIRMED`, so don't offer Scan receipt or View receipt on such a row until
-its outcome is final (`'APPROVED'`, `'DECLINED'`, `'FAILED'` or `'RETRY'`):
+its outcome is `'APPROVED'`, `'DECLINED'` or `'FAILED'`. A `'RETRY'` was never sent to the bank
+and has no receipt either:
 
 | Reason | Meaning | What to do |
 |---|---|---|
@@ -1749,8 +1750,9 @@ The receipt from `getReceipt(reference)` carries `qrCodeBase64` (Android, ready-
 `MerchantTransactionsScreen.tsx`).
 
 No receipt exists while a payment is `'PENDING'` or `'ACCEPTED'`: `getReceipt` resolves `null`
-then, so don't offer Show receipt until the outcome is final (`'APPROVED'`, `'DECLINED'`,
-`'FAILED'` or `'RETRY'`). Treat a `null` as "no receipt yet", not as an error.
+then, so don't offer Show receipt until the outcome is `'APPROVED'`, `'DECLINED'` or `'FAILED'`.
+A `'RETRY'` was never sent to the bank and has no receipt either. Treat a `null` as "no receipt",
+not as an error.
 
 `getTransactionStatus(reference, transactionDate)` (date `YYYY-MM-DD`) is the gateway's raw record
 of one of the stored merchant's transactions → `VeyraLookup<TransactionStatus[]>`: `value` lists the

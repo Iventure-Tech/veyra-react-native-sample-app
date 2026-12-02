@@ -1102,7 +1102,9 @@ Both of these **resolve**; only a setup mistake rejects.
 `processReceipt` resolves a `ReceiptScan` (`{ receipt, responseStatus, responseStatusReason,
 message }`). The receipt is checked and stored on the phone — nothing is sent — so it answers one of
 two statuses: `'APPROVED'` with the stored `receipt`, or `'FAILED'` with `receipt: null` and the
-reason:
+reason. No receipt exists while a payment is `'PENDING'` or `'ACCEPTED'`, and a scan for one is
+refused `PAYMENT_NOT_CONFIRMED`, so don't offer Scan receipt or View receipt on such a row until
+its outcome is final (`'APPROVED'`, `'DECLINED'`, `'FAILED'` or `'RETRY'`):
 
 | Reason | Meaning | What to do |
 |---|---|---|
@@ -1745,6 +1747,10 @@ has already been sent — closing the screen just stops showing it.
 The receipt from `getReceipt(reference)` carries `qrCodeBase64` (Android, ready-made PNG) **or**
 `qrPayload` (iOS, render it yourself); display whichever is non-null (see
 `MerchantTransactionsScreen.tsx`).
+
+No receipt exists while a payment is `'PENDING'` or `'ACCEPTED'`: `getReceipt` resolves `null`
+then, so don't offer Show receipt until the outcome is final (`'APPROVED'`, `'DECLINED'`,
+`'FAILED'` or `'RETRY'`). Treat a `null` as "no receipt yet", not as an error.
 
 `getTransactionStatus(reference, transactionDate)` (date `YYYY-MM-DD`) is the gateway's raw record
 of one of the stored merchant's transactions → `VeyraLookup<TransactionStatus[]>`: `value` lists the

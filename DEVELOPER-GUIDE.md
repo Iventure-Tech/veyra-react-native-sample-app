@@ -3388,6 +3388,9 @@ the 30-day window is measured from the transaction date rather than from time sp
 - **`SESSION_REQUIRED` on a payment call** — the screen calling tap APIs must mount its
   session hook and be focused. Check you pass `useIsFocused()` (not `true`).
 - **Android build can't resolve `co.veyra:*`** — repository credentials missing; see §2.
+- **Android build stops with a duplicate class error naming `a.a`, `b.a` or `b.b` in
+  `softpos-sdk-android`** — another library in your app has a class of the same name. Update to
+  3.0.10 or later, where every class in the Veyra libraries is under `co.veyra`.
 - **iOS `pod install` fails downloading the framework** — `~/.netrc` missing or not
   `chmod 600`.
 - **iOS build fails in the `fmt` pod with "call to consteval function … is not a constant

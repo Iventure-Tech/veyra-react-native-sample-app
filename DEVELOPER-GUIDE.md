@@ -2247,9 +2247,23 @@ const subs = [
 // on unmount: subs.forEach((s) => s.remove());
 ```
 
+**When a greyed-out card can pay again.** When a refresh gives new keys to a card that had none,
+`observeTokenKeyStateChanged` delivers `requiresOnline: false`. Reload the cards in the listener and the
+card is drawn as payable straight away, while the customer is still on the screen:
+
+```ts
+wallet.observeTokenKeyStateChanged(() => {
+  reloadCards(); // getTokens() already reports the new state
+});
+```
+
+The event is sent only when the state changes: a refresh of a card that could already pay sends nothing.
+This needs SDK 3.0.11 or later. Earlier versions sent it only for the refresh done at sign-in on Android,
+and not for the selected card on iOS, so a card could stay grey until the list was next read.
+
 **One limit to know about `observeTokenKeyStateChanged`**, because it changes how you word your UI: it
-fires when a payment consumes a key and when a refresh delivers new ones — the moments the SDK is
-actually executing. Payment keys *also* expire by clock, which happens with no SDK code running, so
+fires when a payment consumes a card's last key and when a refresh gives new keys to a card that had
+none — the moments the SDK is actually executing. Payment keys *also* expire by clock, which happens with no SDK code running, so
 **nothing fires for that**; such a card simply reads as `requiresOnline` on your next
 `wallet.getTokens()`. Do not present it as live coverage of every case. (`requiresOnline` here is
 the same value `getTokens()` reports — the SDK reads one function for both.) The event also carries

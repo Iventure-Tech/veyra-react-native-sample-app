@@ -18,7 +18,7 @@ React Native app.
 | | Android | iOS |
 |---|---|---|
 | OS floor | Android 9 (API 28) — wallet and SoftPOS alike | iOS 15 |
-| Screen lock | a PIN, pattern or password, to add a card (§6.1) | a passcode, to add a card (§6.1) |
+| Screen lock | a PIN, pattern or password, to add a token (§6.1) | a passcode, to add a token (§6.1) |
 | React Native | **0.80+** out of the box; 0.79 with a Kotlin override (see below) | same |
 | Device | physical, NFC-capable | physical iPhone |
 | Extra | — | Apple Developer **Team ID** (App Attest) |
@@ -85,9 +85,9 @@ machine repo.veyra.co
 
 ### Device evidence for fraud checks
 
-From SDK 3.0.9, every call that starts or supports a payment, or adds a card, carries a block of
+From SDK 3.0.9, every call that starts or supports a payment, or adds a token, carries a block of
 evidence about the phone. On the merchant's phone that is the tap, the customer-QR charge, the QR
-create and registration; on the customer's phone, eligibility, add card, activation, key refresh,
+create and registration; on the customer's phone, eligibility, add token, activation, key refresh,
 scan-to-pay and show-QR. The native SDK collects and sends it itself: there is nothing to call from
 JavaScript, and nothing turns it off. On every call where the phone proves itself (all but
 eligibility), its hardware key signs the evidence with the request, so it can't be altered on the way.
@@ -101,13 +101,13 @@ Granting location is the one thing your app controls.
 
 | Group | Signals |
 |---|---|
-| Phone and app | form factor (phone, tablet, watch or other), OS version and build, model, manufacturer, your app's id, version and build, the SDK version; on card calls, when the app was first installed. Android adds uptime, the security patch level and the signing certificate digest; iOS the team id you configured (`appleTeamId`) |
+| Phone and app | form factor (phone, tablet, watch or other), OS version and build, model, manufacturer, your app's id, version and build, the SDK version; on token calls, when the app was first installed. Android adds uptime, the security patch level and the signing certificate digest; iOS the team id you configured (`appleTeamId`) |
 | Integrity | rooted or jailbroken (and what was found), emulator or simulator, debugger attached, a hooking framework in the process; Android adds developer options and USB debugging |
 | Location | position, accuracy, age of the fix, mock location; only with your app's location permission |
 | Network | network type, VPN active, the phone's public IP address; Android adds SIM state, country and operator code (mobile country and network code) |
 | During the call | a phone or VoIP call in progress, screen mirroring or casting (iOS also recording), a screen lock set; Android adds accessibility services on (with their package names) and another app drawing over your screen |
 | React Native | where your JavaScript bundle was loaded from: embedded in the app, a development server, or downloaded (`js_bundle`) |
-| Per call | tap: the card exchange's duration and command count; customer-QR charge: time from scan to submit; scan-to-pay: time from scan to confirm, where the amount came from, how the customer confirmed, a screenshot taken while paying; key refresh: biometric enrolment changed, payments since the last refresh |
+| Per call | tap: the token exchange's duration and command count; customer-QR charge: time from scan to submit; scan-to-pay: time from scan to confirm, where the amount came from, how the customer confirmed, a screenshot taken while paying; key refresh: biometric enrolment changed, payments since the last refresh |
 
 What one platform adds, the other sends as `NOT_SUPPORTED_ON_PLATFORM`. Android before 14 sends the
 screenshot signal that way too. `NO_BASELINE` is normal: it means there was nothing yet to compare
@@ -118,7 +118,7 @@ already holds it, and `PERMISSION_DENIED` when it doesn't.
 
 - Declare it: on Android, `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (the SoftPOS SDK's
   manifest merges both; a wallet-only app adds them); on iOS, `NSLocationWhenInUseUsageDescription`.
-- Ask before the first payment or card added, with a short explanation first. The use isn't obvious
+- Ask before the first payment or token added, with a short explanation first. The use isn't obvious
   to the user, and Google Play asks for an in-app explanation before the prompt in that case. On
   Android ask for both permissions together, so Android 12 and later offer "precise" and
   "approximate". Never block the payment on the answer. React Native has no iOS location prompt of
@@ -146,10 +146,10 @@ last covered touch are kept.
 
 **Payment evidence on a tap or customer QR.** The customer's phone also proves itself on each
 payment. On a tap (Android) and in the customer QR (both), the wallet adds a short sealed record to the
-card data: the phone's evidence for this payment, signed by a key the SDK makes for the card in the
+token data: the phone's evidence for this payment, signed by a key the SDK makes for the token in the
 phone's secure hardware and sealed so only Veyra can open it. The merchant's phone carries it unread and
-forwards it with the payment. There is nothing to call: the key is made when a card is added and renewed
-at each key refresh, so a card added with an SDK before 3.0.9 carries no evidence until its next key
+forwards it with the payment. There is nothing to call: the key is made when a token is added and renewed
+at each key refresh, so a token added with an SDK before 3.0.9 carries no evidence until its next key
 refresh. On iOS the key signs only while the phone has a passcode; without one the QR goes without
 evidence. The record also says how the customer last authenticated: biometric or screen lock on
 Android 11 and later; on iOS only when, since iOS doesn't say which method answered. A merchant app on
@@ -174,16 +174,16 @@ The manifest names Apple's data types only. These are the fields behind each, fo
 
 | Apple data type | Fields the SDK sends | When |
 |---|---|---|
-| Precise location | latitude and longitude, accuracy, age of the fix, mock location | fraud evidence on payments and card calls, when your app has precise location permission |
+| Precise location | latitude and longitude, accuracy, age of the fix, mock location | fraud evidence on payments and token calls, when your app has precise location permission |
 | Coarse location | the same, approximate | as above, when your app has only approximate location permission |
 | Device ID | the vendor identifier (`identifierForVendor`) | payments, fraud evidence and support log lines |
-| Name | account holder name; merchant name | adding a card; merchant sign-up |
-| Email address | email address | adding a card; merchant sign-up |
-| Phone number | mobile number | adding a card; merchant sign-up |
-| Physical address | account holder address; merchant city and state | adding a card; merchant sign-up |
-| User ID | your customer id for the cardholder | adding a card |
-| Payment info | bank account number | adding a card; merchant sign-up |
-| Other financial info | BVN | adding a card; merchant sign-up |
+| Name | account holder name; merchant name | adding a token; merchant sign-up |
+| Email address | email address | adding a token; merchant sign-up |
+| Phone number | mobile number | adding a token; merchant sign-up |
+| Physical address | account holder address; merchant city and state | adding a token; merchant sign-up |
+| User ID | your customer id for the customer | adding a token |
+| Payment info | bank account number | adding a token; merchant sign-up |
+| Other financial info | BVN | adding a token; merchant sign-up |
 | Other diagnostic data | device and app facts (the table above), the phone's public IP address; support log lines | fraud evidence; support logs |
 
 ### Expo
@@ -331,7 +331,7 @@ calling it again; the SDK does not retry on its own. Only setup mistakes reject,
 
 ### 4.1 Customers: signing in, signing out, switching
 
-The SDK keeps everything — cards, the merchant, history, receipts — **per customer**, and it
+The SDK keeps everything — tokens, the merchant, history, receipts — **per customer**, and it
 never remembers who is signed in. Who is logged in is your app's to know: it is part of
 your own login session, and you tell the SDK on every launch.
 
@@ -358,8 +358,8 @@ await Veyra.initialize(otherCustomerId, { softpos, wallet }, provider);
 ```
 
 - **`customerId` is your identifier** for the logged-in customer — any stable string your
-  app already has. The wallet sends it to Veyra on its card requests (adding a card, the
-  eligibility check, card activation) as `customer_id`, so Veyra support can find a
+  app already has. The wallet sends it to Veyra on its token requests (adding a token, the
+  eligibility check, token activation) as `customer_id`, so Veyra support can find a
   customer's requests; SDK logs only ever show it masked. SoftPOS never sends it.
 - **After `Veyra.signOut()`** every call rejects with `NOT_SIGNED_IN` until the next
   `Veyra.initialize`. Disable your payment entry points while signed out (this sample
@@ -600,7 +600,7 @@ up (the sample's is a plain module-level function, holding no component state). 
 cannot reach your JavaScript (no running JS runtime) a background cycle simply skips and tries again
 later; it never fails a payment because of that.
 
-**What your backend can see.** Request and response bodies pass through your app and backend. Card
+**What your backend can see.** Request and response bodies pass through your app and backend. Token
 key material is encrypted end to end to the device and payment proofs are cryptographically
 protected, so your backend can neither read nor forge those. It **can** read account and identity
 fields and could alter plain answers such as a transaction status — which is why only the issuing
@@ -627,7 +627,7 @@ await Veyra.initialize(customerId, {
   count towards the same limit, so a call never takes longer than the value you set.
 - **It applies to every backend call the SDK makes,** including the token request and calls
   through your proxy provider (your backend's relay is given the same time limit). It does not
-  change the NFC timeouts or the card-activation wait.
+  change the NFC timeouts or the token-activation wait.
 - **A payment that runs out of time is pending, not failed.** The request may already have
   reached the server, so the payment ends `PENDING` (`68` / `NO_RESPONSE_RECEIVED`) and the SDK
   checks the result later. A shorter timeout gives the user an answer sooner, but more payments
@@ -656,7 +656,7 @@ softpos: { environment: 'TEST', paymentAppProviderId, requestTimeoutSeconds: 30 
 ## 5. Sessions — how payment screens work in React Native
 
 **This is the one genuinely React-Native-specific concept.** The SDK arms the device
-(present as a card / read cards) only for the screen the user is actually on, and
+(present as a token / read tokens) only for the screen the user is actually on, and
 disarms it the moment they leave. Native apps get that from screen lifecycle; a React
 Native app's navigation is invisible to the native layer — so your payment screens
 declare themselves with a session hook:
@@ -679,13 +679,13 @@ function GetPaidScreen() {
 Rules of the model:
 
 - **Mount the hook on the payment screen only.** Everywhere else the device is inert —
-  it does not present as a payment card and does not read cards.
+  it does not present as a payment token and does not read tokens.
 - **While the session screen is focused the device stays ready** — a customer queueing
   at a terminal, or re-tapping after a decline, needs no re-arming.
 - **The screen stays awake while it can take a tap.** For tap acceptance (Android and
   iOS), that's from `softpos.tap.start` until the payment ends or is cancelled (waiting
-  for a card, reading it, and contacting the bank). For tap-to-pay (Android), it's while
-  the pay session is open. A phone whose screen has gone off can't read a card or pay by
+  for a token, reading it, and contacting the bank). For tap-to-pay (Android), it's while
+  the pay session is open. A phone whose screen has gone off can't read a token or pay by
   tap. Otherwise the screen sleeps as usual. On iOS this uses the app's idle timer: the
   SDK switches it off only if it was on, and turns it back on only if it switched it off.
   If your app manages the idle timer itself, set it before starting a tap.
@@ -728,35 +728,35 @@ and receipts, and the observers. Each subsection opens with a table of its calls
 | `wallet.verifyAccount(params)` | Eligibility pre-check for the account. A read, never `'PENDING'`; a refusal before sending (missing field, offline…) is `'FAILED'` with the reason | `VerifyAccountResponse` |
 | `wallet.digitise(params)` | Adds the account as a token. `recommendation` is **your app's** risk decision — required, never defaulted. A missing field is `'NOT_SENT'` / `INVALID_REQUEST`. Pass your own `clientRequestId` (e.g. a fresh UUID per attempt) to be able to cancel it | `DigitiseResult` |
 | `wallet.cancelDigitise(clientRequestId)` | Cancels the `digitise` started with that `clientRequestId`, only while it is still on the device (§9.8). A digitise started without one cannot be cancelled | `CancelResult` |
-| `wallet.deactivateDigitise(clientRequestId)` | Switches off, on the server, the card a `digitise` created when its answer never reached the phone — see below. Only the phone that sent the `digitise` can do it | `TokenStatusUpdateResponse` |
+| `wallet.deactivateDigitise(clientRequestId)` | Switches off, on the server, the token a `digitise` created when its answer never reached the phone — see below. Only the phone that sent the `digitise` can do it | `TokenStatusUpdateResponse` |
 
 `digitise` resolves with `responseCode` `'APPROVED'` (ready), `'APPROVE_REQUIRE_AUTH'`
 (activation needed — `activationMethods` lists the OTP channels), or `'DECLINED'`. Any other
 code — including none at all — means this SDK version cannot interpret the answer: the token is
-**discarded** (nothing provisioned, no card added, even if the response carried full token data)
+**discarded** (nothing provisioned, no token added, even if the response carried full token data)
 and the call resolves `FAILED` with reason `UNRECOGNISED_RESPONSE_CODE` (§9.2, Table A). Start a
-new add-card, and update the SDK if it persists.
-**Screen lock and the card's payment keys.** The card's payment keys on the phone are protected by
+new add-token, and update the SDK if it persists.
+**Screen lock and the token's payment keys.** The token's payment keys on the phone are protected by
 the phone's secure hardware (the TEE on Android, the Secure Enclave on iOS), which ties them to the
 screen lock:
 
-- **No screen lock, no card.** A phone with no PIN/pattern/password (Android) or no passcode (iOS)
-  cannot hold payment keys, so adding a card fails there. Ask the customer to set one first.
+- **No screen lock, no token.** A phone with no PIN/pattern/password (Android) or no passcode (iOS)
+  cannot hold payment keys, so adding a token fails there. Ask the customer to set one first.
 - **Removing the screen lock deletes the protecting keys.** The OS deletes them, and the SDK then
-  discards the cards' payment keys. Once a screen lock is set again, the SDK downloads new keys
-  online — the card must go online before it can pay.
-- **Existing installs migrate silently.** On the first launch after updating the SDK, cards already
+  discards the tokens' payment keys. Once a screen lock is set again, the SDK downloads new keys
+  online — the token must go online before it can pay.
+- **Existing installs migrate silently.** On the first launch after updating the SDK, tokens already
   on the phone are moved to the hardware-protected keys — no prompt and no network.
 
-`bankName` is kept on the stored card and not sent. `bvn`: Optional when your payment app provider is registered as the account issuer; otherwise the backend refuses with `BVN_REQUIRED`. A blank
+`bankName` is kept on the stored token and not sent. `bvn`: Optional when your payment app provider is registered as the account issuer; otherwise the backend refuses with `BVN_REQUIRED`. A blank
 `bvn` is sent as absent. Without one, a provider that is not the issuer gets `'FAILED'` /
-`BVN_REQUIRED` (code `'DECLINED'`) and nothing is created: collect the BVN and add the card again.
+`BVN_REQUIRED` (code `'DECLINED'`) and nothing is created: collect the BVN and add the token again.
 
 **After a lost answer: `wallet.deactivateDigitise(clientRequestId)`.** A `digitise` that was sent but
 got no usable answer resolves `'FAILED'` with `NO_RESPONSE_RECEIVED` or `UPSTREAM_ERROR`. The Veyra
-token service may still have created the card, and its details never reached the phone, so it can never
+token service may still have created the token, and its details never reached the phone, so it can never
 pay. `DigitiseResult.clientRequestId` holds the id the attempt was sent with (yours, or one the SDK
-generated): switch the card off with it, then let the customer add the card again with a new id.
+generated): switch the token off with it, then let the customer add the token again with a new id.
 
 ```ts
 const result = await wallet.digitise(params);
@@ -771,10 +771,10 @@ if (result.responseStatus === 'FAILED' &&
 
 | `responseStatus` / `responseStatusReason` | Meaning | What to do |
 |---|---|---|
-| `'APPROVED'` | The card was switched off (or already was). `tokenUniqueReference` names it; if it is on this phone it is removed with its data. | Let the customer add the card again. |
-| `'FAILED'` / `NO_TOKEN_CREATED` | The add-card ended before a card was created. | Nothing to switch off. |
-| `'FAILED'` / `DIGITISATION_NOT_FOUND` | No finished add-card with that ID from this phone. One still running on the server is not found until it ends. | If the add-card had only just failed, call again after a minute. |
-| `'FAILED'` / `TOKEN_STATE_CONFLICT` | The card's status does not allow switching it off. | Contact support. |
+| `'APPROVED'` | The token was switched off (or already was). `tokenUniqueReference` names it; if it is on this phone it is removed with its data. | Let the customer add the token again. |
+| `'FAILED'` / `NO_TOKEN_CREATED` | The add-token ended before a token was created. | Nothing to switch off. |
+| `'FAILED'` / `DIGITISATION_NOT_FOUND` | No finished add-token with that ID from this phone. One still running on the server is not found until it ends. | If the add-token had only just failed, call again after a minute. |
+| `'FAILED'` / `TOKEN_STATE_CONFLICT` | The token's status does not allow switching it off. | Contact support. |
 | `'PENDING'` | Sent, no usable answer. | Call again — a repeat is harmless. |
 | `'FAILED'` / `INVALID_REQUEST` | The ID was blank; nothing was sent. | Pass the ID from `DigitiseResult`. |
 
@@ -801,12 +801,12 @@ a request that never reached Veyra is `'FAILED'` with the reason (`NO_NETWORK_CO
 never on `message`: `CODE_INVALID` (stay on entry; `attemptsRemaining` says how many are left),
 `CODE_EXPIRED` (offer resend), `CODE_REQUEST_RATE_LIMITED` (disable "resend" with a cool-down —
 do **not** end the flow), `MAX_ATTEMPTS_EXCEEDED` (cycle closed; honour `recommendDelete` —
-`'MUST'`: delete the token and restart add-card, `'MAY'`: advisory), `ACTIVATION_LOCKED`
+`'MUST'`: delete the token and restart add-token, `'MAY'`: advisory), `ACTIVATION_LOCKED`
 (terminal — hide retry and resend; direct the user to their bank), `NO_PENDING_ACTIVATION`
 (request a code first). Codes newer than this SDK pass through verbatim — show `message` and log
 the code.
 
-An observer polls, so tie its life to the screen that shows the card: observe every card with
+An observer polls, so tie its life to the screen that shows the token: observe every token with
 `requiresActivation`, pause on blur and resume on focus, and stop on unmount. Re-observing a token
 replaces its observer rather than adding a second one — but it also restarts the 5-minute clock, so
 track what you already observe instead of re-issuing on every render. See `PayScreen.tsx`.
@@ -815,7 +815,7 @@ track what you already observe instead of re-issuing on every render. See `PaySc
 
 | Call | What it does | Resolves with |
 |---|---|---|
-| `wallet.getTokens()` | Every token (card) in this wallet. On the phone, no network call | `Token[]` |
+| `wallet.getTokens()` | Every token (token) in this wallet. On the phone, no network call | `Token[]` |
 | `wallet.getActiveToken()` | The token payments use now; `null` when none is selected | `Token \| null` |
 | `wallet.setActiveToken(ref)` | Selects the token payments use; on Android it also arms it for tapping (pay session required — §6.4). On the phone, nothing is sent | `TokenSelection` |
 | `wallet.getToken(ref)` | One token; `null` when no token on this device has that reference. On the phone | `Token \| null` |
@@ -825,22 +825,22 @@ track what you already observe instead of re-issuing on every render. See `PaySc
 
 `ref` is always the token's `tokenUniqueReference`.
 
-`wallet.getTokens()` → `Token[]` — every card (token) in this wallet, identified by `tokenUniqueReference`, the reference every wallet call takes. Render states in this precedence order:
+`wallet.getTokens()` → `Token[]` — every token (token) in this wallet, identified by `tokenUniqueReference`, the reference every wallet call takes. Render states in this precedence order:
 
 1. `requiresActivation` — offer the activation flow.
-2. `requiresOnline` — **grey the card out and disable pay affordances**; the SDK
+2. `requiresOnline` — **grey the token out and disable pay affordances**; the SDK
    restores it by itself once the device is online. Nothing to call.
-3. `deviceNotBound` — the card was added on a different device (or on this phone before the app
+3. `deviceNotBound` — the token was added on a different device (or on this phone before the app
    was reinstalled), so the backend will not issue it payment keys here; **tell the customer to
-   remove the card and add it again on this phone** — going online or paying a smaller amount
+   remove the token and add it again on this phone** — going online or paying a smaller amount
    does not help. The SDK has stopped requesting keys for it, `requiresOnline` is always `false`
-   while this is set, and it clears only when the card is removed.
-4. `cardDataMissing` — the card's payment data is no longer on this phone (Android only; always
-   `false` on iOS). The card stays in the list but cannot pay or be selected (`setActiveToken`
-   answers `CARD_DATA_MISSING`); **tell the customer to remove the card and add it again**.
+   while this is set, and it clears only when the token is removed.
+4. `cardDataMissing` — the token's payment data is no longer on this phone (Android only; always
+   `false` on iOS). The token stays in the list but cannot pay or be selected (`setActiveToken`
+   answers `CARD_DATA_MISSING`); **tell the customer to remove the token and add it again**.
 5. `!isActive` — the token is not activated and able to pay; `status` (a `TokenStatus`, or `null`
    when the SDK has never synced it) says why on both platforms (`SUSPENDED`:
-   "contact your bank" · `PENDING_ACTIVATION`: "activate this card" · `EXPIRED`: "re-add the card").
+   "contact your bank" · `PENDING_ACTIVATION`: "activate this token" · `EXPIRED`: "re-add the token").
 6. Otherwise payable.
 
 `isActive` means **activated and can pay**, on both platforms. Which token payments use is a
@@ -848,26 +848,26 @@ separate flag, `isSelected` — `true` on the one token `setActiveToken` chose. 
 `'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'PENDING_ACTIVATION' | 'DEACTIVATED'`; a newer value is passed
 through as a plain string.
 
-`wallet.getActiveToken()` → `Token | null` reads the currently selected card — the counterpart to
-`setActiveToken`, and the way a screen answers "which card would pay right now?" without inferring it
-from the list. `null` means no card is selected (never chosen, or the chosen one was removed), so
+`wallet.getActiveToken()` → `Token | null` reads the currently selected token — the counterpart to
+`setActiveToken`, and the way a screen answers "which token would pay right now?" without inferring it
+from the list. `null` means no token is selected (never chosen, or the chosen one was removed), so
 treat it as "prompt the customer to choose" rather than as an error.
 
 The selection is stored on the phone for the signed-in customer. It survives repeated
 `Veyra.initialize` calls and an app restart, and a read straight after `setActiveToken` sees it: no
-delay is needed. The first card added to an empty wallet is selected for you, and a card is fully
+delay is needed. The first token added to an empty wallet is selected for you, and a token is fully
 stored before `digitise` resolves (`tokenStored` on the result says so).
 
 With nobody signed in (after `signOut()`, or before `Veyra.initialize`) the call rejects with
-`NOT_SIGNED_IN`; it does not resolve `null`. Do not show that rejection as "no card": call
+`NOT_SIGNED_IN`; it does not resolve `null`. Do not show that rejection as "no token": call
 `Veyra.initialize` with the customer and read again.
 
-`wallet.setActiveToken(card.tokenUniqueReference)` selects the card; on Android it also arms tap-to-pay
+`wallet.setActiveToken(card.tokenUniqueReference)` selects the token; on Android it also arms tap-to-pay
 (pay session required — `SESSION_REQUIRED` otherwise). It resolves a `TokenSelection`
 (`{ responseStatus, responseStatusReason, message }`) — the selection happens on the phone and
-nothing is sent. `'APPROVED'`: the card is now the one payments use. `'FAILED'`: it is not, and the
-reason says why — `CARD_NOT_FOUND` (no card with that reference in this wallet: pass a
-`tokenUniqueReference` you read from `getTokens()`) or, on Android only, `CARD_DATA_MISSING` (the card is listed but its payment data is
+nothing is sent. `'APPROVED'`: the token is now the one payments use. `'FAILED'`: it is not, and the
+reason says why — `CARD_NOT_FOUND` (no token with that reference in this wallet: pass a
+`tokenUniqueReference` you read from `getTokens()`) or, on Android only, `CARD_DATA_MISSING` (the token is listed but its payment data is
 not on this phone — remove it and add it again). Only a setup mistake (no pay session, SDK not initialised) rejects.
 
 ```ts
@@ -880,8 +880,8 @@ if (selection.responseStatus !== 'APPROVED') {
 `wallet.deactivateToken(ref)` removes it, resolving a `TokenStatusUpdateResponse`
 (`{ tokenUniqueReference, status, message, responseStatus, responseStatusReason }`) — the same name
 and the same shape as the Android and iOS SDKs, which call the same endpoint. **Only `'APPROVED'`
-removed the card.** `'FAILED'` is a refusal (`TOKEN_NOT_FOUND`, `TOKEN_STATE_CONFLICT`…) and the
-card stays — the same status, with its reason (`NO_NETWORK_CONNECTION`, `NOT_AUTHENTICATED`…), when
+removed the token.** `'FAILED'` is a refusal (`TOKEN_NOT_FOUND`, `TOKEN_STATE_CONFLICT`…) and the
+token stays — the same status, with its reason (`NO_NETWORK_CONNECTION`, `NOT_AUTHENTICATED`…), when
 the request never reached Veyra: fix the reason and try again; `'PENDING'` was sent
 with no usable answer — read `tokenStatus(ref)` before trying again.
 
@@ -897,7 +897,7 @@ answers `NFC_UNAVAILABLE`, `closePaySession` does nothing, `isPaySessionOpen()` 
 | `wallet.openPaySession()` | Re-arms tap-to-pay within the pay screen — e.g. a "Try again" after `closePaySession` | `PaySessionResult` |
 | `wallet.closePaySession()` | Disarms at once — on Cancel, or when your own countdown expires. A tap already under way finishes | `void` |
 | `wallet.isPaySessionOpen()` | Whether tap-to-pay is armed | `boolean` |
-| `wallet.observeTapEvents(listener)` / `wallet.stopObservingTapEvents()` | Card-reading events: `transactionStarted` / `transactionCompleted`. Throws `VeyraError` `UNSUPPORTED_ON_PLATFORM` on iOS, so subscribe only where `Platform.OS === 'android'` | a subscription / `void` |
+| `wallet.observeTapEvents(listener)` / `wallet.stopObservingTapEvents()` | Token-reading events: `transactionStarted` / `transactionCompleted`. Throws `VeyraError` `UNSUPPORTED_ON_PLATFORM` on iOS, so subscribe only where `Platform.OS === 'android'` | a subscription / `void` |
 
 Select the token with `setActiveToken` (§6.3); on Android that arms it for tapping.
 
@@ -927,8 +927,8 @@ it, and leaving the screen still closes it.
 
 Both tap events name the token by `tokenUniqueReference`; `transactionCompleted` also carries
 `amountMinorUnits`, `cardScheme` and `reference`. The tap rail's `transactionCompleted`
-(`'APPROVED'` / `'DECLINED'` / `'ERROR'`) is a card-reading
-event — what the card told the terminal — not a call's outcome: the payment's outcome arrives on
+(`'APPROVED'` / `'DECLINED'` / `'ERROR'`) is a token-reading
+event — what the token told the terminal — not a call's outcome: the payment's outcome arrives on
 the history row and on `wallet.observeTransactionResolved` (§6.7).
 
 ### 6.5 QR pay
@@ -1015,8 +1015,8 @@ loop they get the wallet throttled (`429`) by the gateway.
 (fingerprint/face on Android with PIN fallback in the same sheet; Face ID / Touch ID with
 passcode fallback on iOS) before building the payment. The SDK writes the prompt from the
 payment itself, so the gesture names the merchant and amount, and it asks **once per attempt** —
-a retry, or regenerating an expired QR, asks again. It asks only *after* the card checks pass, so
-a card that cannot pay is refused without spending the customer's gesture.
+a retry, or regenerating an expired QR, asks again. It asks only *after* the token checks pass, so
+a token that cannot pay is refused without spending the customer's gesture.
 
 Three `NOT_SENT` reasons come back on those same calls: `AUTH_CANCELLED` (dismissed — offer it
 again), `AUTH_FAILED` (attempted, rejected — offer a retry) and `AUTH_UNAVAILABLE` (no biometric
@@ -1362,7 +1362,7 @@ first three **once, at start-up**: what they report and where it comes from is i
 
 #### `wallet.observePaymentRefusals` — a payment refused before anything was sent
 
-A payment can be refused before any proof is built, for three reasons whose **advice differs**. Handlers are registered **per card**: a listener for one `tokenUniqueReference` never hears about another's, which is the same ownership model the Android and iOS SDKs use.
+A payment can be refused before any proof is built, for three reasons whose **advice differs**. Handlers are registered **per token**: a listener for one `tokenUniqueReference` never hears about another's, which is the same ownership model the Android and iOS SDKs use.
 
 ```ts
 useEffect(() => {
@@ -1387,12 +1387,12 @@ useEffect(() => {
 ```
 
 - **Rails:** `TAP`, `CPM_QR` and `MPM_QR` on Android; the two QR rails on iOS, which has no tap-to-pay. Read `refusal.rail` if you need to know which.
-- **These describe *this payment*, not the card.** `Token.requiresOnline` answers the different question "can this card pay anything offline at all?" and stays `false` for a card that can still make smaller payments — so don't grey a card out on the strength of one refusal.
-- **`deviceNotBound` is the exception — it is a card state too.** The backend issues a card's payment keys only to the device the card was added on; a request from another device, or from this phone after the app was reinstalled, is refused. The SDK remembers the refusal for that card, stops requesting keys for it, and sets `Token.deviceNotBound` (§6.3). The shape is `{ type: 'deviceNotBound'; tokenUniqueReference; amountMinorUnits; rail; message }`, with `message` prefixed `DEVICE_NOT_BOUND`. Fires on both platforms (`TAP` on Android only).
-- **`tokenUniqueReference: null`** means the SDK could not attribute the refusal to a card. Such a refusal reaches **every** registered handler rather than none: the payer was refused either way.
-- `remove()` is idempotent and releases the native registration once that card's last listener has gone.
+- **These describe *this payment*, not the token.** `Token.requiresOnline` answers the different question "can this token pay anything offline at all?" and stays `false` for a token that can still make smaller payments — so don't grey a token out on the strength of one refusal.
+- **`deviceNotBound` is the exception — it is a token state too.** The backend issues a token's payment keys only to the device the token was added on; a request from another device, or from this phone after the app was reinstalled, is refused. The SDK remembers the refusal for that token, stops requesting keys for it, and sets `Token.deviceNotBound` (§6.3). The shape is `{ type: 'deviceNotBound'; tokenUniqueReference; amountMinorUnits; rail; message }`, with `message` prefixed `DEVICE_NOT_BOUND`. Fires on both platforms (`TAP` on Android only).
+- **`tokenUniqueReference: null`** means the SDK could not attribute the refusal to a token. Such a refusal reaches **every** registered handler rather than none: the payer was refused either way.
+- `remove()` is idempotent and releases the native registration once that token's last listener has gone.
 
-> **Changed in 1.3.0.** These were `requireOnline` / `amountExceedCardLimit` phases of the SDK-wide `walletTap` event. Every listener heard every card's refusals and had to filter, and a second listener could not be added without the first losing its registration. `walletTap` was also the wrong home: refusals fire on the QR rails, neither of which is a tap. Move a `walletTap` handler's refusal branches to `wallet.observePaymentRefusals` for the card they concern.
+> **Changed in 1.3.0.** These were `requireOnline` / `amountExceedCardLimit` phases of the SDK-wide `walletTap` event. Every listener heard every token's refusals and had to filter, and a second listener could not be added without the first losing its registration. `walletTap` was also the wrong home: refusals fire on the QR rails, neither of which is a tap. Move a `walletTap` handler's refusal branches to `wallet.observePaymentRefusals` for the token they concern.
 
 ## 7. SoftPOS API — `softpos`
 
@@ -1465,8 +1465,8 @@ const canGetPaid = await softpos.isMerchantRegistered(customerId); // no initial
 | `tap.start(request: TapRequest, onEvent: (e: TapEvent) => void)` | Arms the reader for one sale (inside a get-paid session) and reports this tap's events on `onEvent`, ending with exactly one `result` (or iOS `ended`). | `Promise<{ sessionId: string }>` — the outcome arrives as the `result` event's `TapResult` |
 | `TapRequest` | `{ amountMinorUnits, currency?, merchantOrderId }` — `currency` defaults to `'566'`; a tap is a purchase. | — |
 | `TapEvent` | `cardDetected`, `cardContactLost`, `unsupportedCard`, `cardReadingComplete`, `sendingRequestOnline`, `receivingOnlineResponse`, `result`, and — iOS only — `ended`. | — |
-| `isTransactionInProgress()` | A card is being read, or the payment is online. | `Promise<boolean>` |
-| `isAwaitingCardTap()` | The reader is armed and no card has been presented yet. | `Promise<boolean>` |
+| `isTransactionInProgress()` | A token is being read, or the payment is online. | `Promise<boolean>` |
+| `isAwaitingCardTap()` | The reader is armed and no token has been presented yet. | `Promise<boolean>` |
 | `cancelPayment(merchantOrderId: string)` | Cancels the payment with that order ID while it is still on the device (§9.8). Needs no session. | `Promise<CancelResult>` |
 
 ```ts
@@ -1488,22 +1488,22 @@ tap refused before anything was sent — a blank order id, an invalid argument, 
 
 Only `result` (and iOS `ended`) are terminal. `cardContactLost` / `unsupportedCard`
 mean the reader **stays armed for a re-tap** — show a transient hint ("Hold steady" /
-"Card not supported — try another card") and keep the waiting screen up, exactly like a
+"Token not supported — try another token") and keep the waiting screen up, exactly like a
 physical terminal. `softpos.cancelPayment(merchantOrderId)` cancels the tap by the order ID it
-was started with — while the reader waits for a card, while the card is read, and in the moment
+was started with — while the reader waits for a token, while the token is read, and in the moment
 between the read and the request being sent (§9.8). A cancelled tap's stream ends with a
 `'NOT_SENT'` / `CANCELLED` result — your own cancel, **not a result to show** (skip it, as the
 sample does). Once the request has been sent, the cancel answers
 `'TOO_LATE_TO_CANCEL_REQUEST_ALREADY_SENT'` and the tap ends with its normal result. `cancelPayment`
 needs no session, so a screen can always cancel on its way out.
-`softpos.isAwaitingCardTap()` (armed, no card yet) and `softpos.isTransactionInProgress()` (a card
+`softpos.isAwaitingCardTap()` (armed, no token yet) and `softpos.isTransactionInProgress()` (a token
 being read, or the payment online) say where a tap is.
 The events carry the native names — `cardDetected`, `cardContactLost`, `unsupportedCard`,
 `cardReadingComplete`, `sendingRequestOnline`, `receivingOnlineResponse`, `result` (and iOS `ended`).
 Progress events `cardContactLost` / `cardReadingComplete` / `sendingRequestOnline` /
 `receivingOnlineResponse` fire on **both** platforms (they were Android-only in earlier releases);
-`ended` is iOS-only, and reports a reader session that ended *without* a card. Nothing
-talks to the card after `cardReadingComplete` — that is the moment to tell the merchant the
+`ended` is iOS-only, and reports a reader session that ended *without* a token. Nothing
+talks to the token after `cardReadingComplete` — that is the moment to tell the merchant the
 tap is over, while the bank is still being contacted.
 
 **Branch on `result.responseStatus`, then `result.responseStatusReason` — never on
@@ -1552,7 +1552,7 @@ See `src/paymentResult.ts` (the mapping, unit-tested) and
 — 60s — with **Done** dismissing immediately, then returns Home by itself; see §7.4).
 
 **You never handle NFC intents.** The SDK arms and disarms Android reader mode itself for
-the duration of a get-paid session, so cards are read while your screen is open without any
+the duration of a get-paid session, so tokens are read while your screen is open without any
 NFC intent filter in the manifest and without forwarding intents from `onNewIntent` — there
 is nothing to wire on the React Native side. Declaring a tag intent filter would only pull
 taps toward your launcher activity and away from the session.
@@ -1663,17 +1663,17 @@ if (qr.responseStatus === 'APPROVED' && qr.txRef && qr.mpmPayload) {
 >
 > **Which order id for the next attempt** (the retry rule, §9.3): after `'NOT_SENT'` or `'RETRY'`
 > nothing was charged — retry with the **same** one. After `'DECLINED'` or `'FAILED'` the same order
-> may be tried again too (another card after a decline). After `'APPROVED'`, `'ACCEPTED'` or `'PENDING'` the
+> may be tried again too (another token after a decline). After `'APPROVED'`, `'ACCEPTED'` or `'PENDING'` the
 > order is paid or may be — never take another payment for it.
 
 #### If the same QR is scanned again
 
-A merchant QR pays **once**. The first scan that reaches the gateway claims the QR **for the card
-that paid it**. **A later scan never charges again.** If the **same card** scans it again, it is
+A merchant QR pays **once**. The first scan that reaches the gateway claims the QR **for the token
+that paid it**. **A later scan never charges again.** If the **same token** scans it again, it is
 answered from that first payment; what it gets depends on how the first payment ended (table below).
-A **different card** is refused (see [A different card scans a used QR](#a-different-card-scans-a-used-qr)).
+A **different token** is refused (see [A different token scans a used QR](#a-different-token-scans-a-used-qr)).
 
-| First payment ended | The QR afterwards (`softpos.contextStatus(txRef)`) | The same card scans it again |
+| First payment ended | The QR afterwards (`softpos.contextStatus(txRef)`) | The same token scans it again |
 |---|---|---|
 | `'APPROVED'` | `'APPROVED'`: paid | Answered with the first payment's approval and transaction id. Nothing new is sent to the bank. |
 | `'DECLINED'` or `'FAILED'` | `'DECLINED'`: used | Answered with the first payment's refusal (same code and reason). Nothing is sent to the bank. To try again, show a **new QR** for the same order id. |
@@ -1681,17 +1681,17 @@ A **different card** is refused (see [A different card scans a used QR](#a-diffe
 | `'NOT_SENT'` (refused on the phone) | Unchanged: `'PENDING'` | A new payment. The gateway never saw the first one. |
 | `'PENDING'` (outcome not known yet) or `'ACCEPTED'` (debited, credit queued) | `'IN_FLIGHT'`: locked | Answered with the first payment's current status (`'PENDING'` until it resolves) and transaction id. It is **not** paid again. |
 
-##### A different card scans a used QR
+##### A different token scans a used QR
 
-While the QR is claimed by another card, whether that payment is still in progress or has already
-ended (`'APPROVED'`, `'DECLINED'`, `'FAILED'`, `'PENDING'` or `'ACCEPTED'`), a scan with any other card is
+While the QR is claimed by another token, whether that payment is still in progress or has already
+ended (`'APPROVED'`, `'DECLINED'`, `'FAILED'`, `'PENDING'` or `'ACCEPTED'`), a scan with any other token is
 refused: `'RETRY'` / `12` / `'QR_ALREADY_USED'`, message "Payment context already used". Nothing is
 sent to the bank, nothing is charged, and nothing about the other customer's payment is returned.
-The refused card's history records the attempt as not sent to the bank. Ask the merchant for a new
+The refused token's history records the attempt as not sent to the bank. Ask the merchant for a new
 QR.
 
 Once a QR is free again (the first payment ended `'RETRY'` or `'NOT_SENT'` and the QR has not
-expired), any card can pay it.
+expired), any token can pay it.
 
 **When a `'PENDING'` payment resolves**, the gateway updates the QR. Approved becomes
 `'APPROVED'`; declined or failed becomes `'DECLINED'`. If it turns out the payment was never
@@ -1800,10 +1800,10 @@ asked on demand for one **approved** sale. Gate it on
 `'UNABLE_TO_CONFIRM'` give-up, never touches the outcome triple). On an approved row the two
 buttons sit side by side; on a pending one only `refreshTransactionStatus` applies.
 
-A `MerchantTransaction` also carries `cardholderName` — the paying card's name as it
-presented it (EMV tag `5F20`); on a Veyra token that is the card's display name, e.g.
+A `MerchantTransaction` also carries `cardholderName` — the paying token's name as it
+presented it (EMV tag `5F20`); on a Veyra token that is the token's display name, e.g.
 `AFRIGO ****1234`, not a person's name. It is `null` on QR-MPM payments (the merchant
-never reads the card) and on transactions recorded by older SDK versions.
+never reads the token) and on transactions recorded by older SDK versions.
 
 And it carries `merchantOrderId` — your own order/basket id exactly as you supplied it on
 the charge (`chargeCustomerQr`, `tap.start`, `createPaymentContext`), your reconciliation
@@ -1917,7 +1917,7 @@ of the stack on its own. The single exception is an approved sale waiting on cre
 confirmation: while the waiting line is up the hold is **cancelled outright** — the screen
 must not vanish while the merchant's bank is still being asked — and a **fresh 60s** starts
 the moment the confirmation is displayed. Non-terminal states are untouched: an unsupported
-card or lost contact keeps the waiting screen up, armed for a re-tap, and holds/dismisses
+token or lost contact keeps the waiting screen up, armed for a re-tap, and holds/dismisses
 nothing. How long a result stays up and what dismisses it are app concerns end to end — the
 SDK has no concept of a screen and supplies no duration, and dismissing a screen never stops
 its app-scoped credit polling.
@@ -1939,7 +1939,7 @@ credit is outstanding.
 bank differ and the credit travels through the inter-bank network. A payment within one bank is
 normally settled in one step and does not answer `ACCEPTED`.
 
-- **Where you see it.** On every payment result: the card tap (`softpos.tap.start`), `chargeCustomerQr`, a merchant
+- **Where you see it.** On every payment result: the token tap (`softpos.tap.start`), `chargeCustomerQr`, a merchant
   QR (below) and the wallet's `wallet.payScannedContext` (`approved` is `false`). Also on history rows
   (`MerchantTransaction.status`, the wallet's `authorizationStatus`), `paymentStatus(merchantOrderId)`
   and `refreshTransactionStatus`.
@@ -2027,7 +2027,7 @@ still resolve; it just will not resolve in seconds.
 ##### When the SDK could not start a payment at all
 
 When nothing was ever attempted — request validation, cancellation, softpos not ready, a
-mode/arming refusal, a card that could not be read, or the SDK failing before it sent anything —
+mode/arming refusal, a token that could not be read, or the SDK failing before it sent anything —
 the result's `responseStatus` is `'NOT_SENT'`, `responseCode` is **null**, and
 `responseStatusReason` names the cause (`INVALID_REQUEST`, `CANCELLED`, `MISSING_MANDATORY_CONFIG`,
 `MODE_REFUSED`, `CARD_READ_FAILED`, `NO_NETWORK_CONNECTION`…; §9.2, Table A). There is
@@ -2049,7 +2049,7 @@ charging twice.
 |---|---|---|
 | `NOT_SENT` | No — it never reached Veyra | Allowed — fix the reason, use the **same** order ID |
 | `RETRY` | No — Veyra did not send it to the bank | Allowed — the **same** order ID |
-| `DECLINED` | No — the issuer or bank refused | Allowed — another card or method, the **same** order ID |
+| `DECLINED` | No — the issuer or bank refused | Allowed — another token or method, the **same** order ID |
 | `FAILED` | No | Allowed — fix the reason, the **same** order ID (not after `94`, below) |
 | `PENDING` | Maybe | **Refused** — `94` / `FAILED` / `DUPLICATE_MERCHANT_ORDER_ID`, with `originalPayment`. Don't take another payment; wait for the SDK to resolve it |
 | `ACCEPTED` | Yes — the customer was debited; the credit to the merchant's bank is queued | **Refused** the same way. Don't take another payment, and don't release goods until it is `APPROVED` |
@@ -2102,7 +2102,7 @@ switch (order.responseStatus) {
 
 **When to use it.** Whenever you hold an order ID but not a settled outcome: a payment that ended
 `PENDING` or `ACCEPTED`, or your app restarting (or the JS bundle reloading) before the result arrived. It covers
-the card tap, the merchant QR (`createPaymentContext`) and the customer-QR charge — the same order
+the token tap, the merchant QR (`createPaymentContext`) and the customer-QR charge — the same order
 ID, whichever rail was used, so your POS never needs to remember the rail.
 
 **The result — `OrderPaymentStatus`.** `responseStatus` is the **order's** status, decided by
@@ -2198,9 +2198,9 @@ One `NativeEventEmitter` channel per family. Each wallet `observeX` returns a su
 `remove()` it on unmount — and has a matching `stopObservingX()` that removes every listener of that
 kind at once (`stopObservingTapEvents`,
 `stopObservingTokenStatusChanged`, `stopObservingTransactionResolved`,
-`stopObservingTokenKeyStateChanged`, and `stopObservingPaymentRefusals(tur)` per card) — the same
+`stopObservingTokenKeyStateChanged`, and `stopObservingPaymentRefusals(tur)` per token) — the same
 names as the Android and iOS SDKs. Activation is not here: `observeActivation` takes its callbacks
-per card (§6.2).
+per token (§6.2).
 The SoftPOS observers follow the same pattern: `softpos.stopObservingTransactionResolved()`,
 `stopObservingCreditConfirmation()`, `stopObservingMerchantStatusChanged()`. `.remove()` on one
 subscription ends just that one (calling it twice is harmless).
@@ -2208,15 +2208,15 @@ subscription ends just that one (calling it twice is harmless).
 | Helper | Events |
 |---|---|
 | `wallet.observeTapEvents` | `transactionStarted` / `transactionCompleted` — Android tap rail only; **throws `VeyraError` `UNSUPPORTED_ON_PLATFORM` on iOS** (a listener that could never fire would be a silent no-op), so guard it with `Platform.OS === 'android'` |
-| `wallet.observePaymentRefusals(tur, …)` | `requireOnline` / `amountExceedCardLimit` / `deviceNotBound`, **per card**, on every rail that platform has |
-| `softpos.tap.start(request, onEvent)` | `cardDetected` / `cardContactLost` / `unsupportedCard` / progress / `ended` / `result` (a `TapResult` with the triple — every attempt ends with one, `'NOT_SENT'` included; iOS `ended` is a reader session that closed without a card) |
+| `wallet.observePaymentRefusals(tur, …)` | `requireOnline` / `amountExceedCardLimit` / `deviceNotBound`, **per token**, on every rail that platform has |
+| `softpos.tap.start(request, onEvent)` | `cardDetected` / `cardContactLost` / `unsupportedCard` / progress / `ended` / `result` (a `TapResult` with the triple — every attempt ends with one, `'NOT_SENT'` included; iOS `ended` is a reader session that closed without a token) |
 | `softpos.createPaymentContext(…, onExpired)` (the wallet passes `onExpired` to `showQrToPay`) | one `expired` per rendered QR |
 | `softpos.observeTransactionResolved` | one settlement per pending or accepted sale — `APPROVED` / `DECLINED` / `FAILED` / `RETRY`, never `PENDING` — preceded by one `ACCEPTED` event (not final) when the payment was accepted first (see §7.7) |
 | `softpos.observeCreditConfirmation` | one terminal credit confirmation per sale — `RECEIVED`, or the final 30-day `UNABLE_TO_CONFIRM` (see §7.4) |
-| `wallet.observeTokenStatusChanged` | the issuer changed a card's status — suspended, reactivated, expired, deactivated (see §8.1) |
+| `wallet.observeTokenStatusChanged` | the issuer changed a token's status — suspended, reactivated, expired, deactivated (see §8.1) |
 | `wallet.observeTransactionResolved` | one settlement per pending **wallet** payment — the payer-side twin of `softpos.observeTransactionResolved`, keyed on `transactionHash` (see §8.1) |
 | `wallet.observeCreditConfirmation` | one terminal credit confirmation per approved **wallet** payment — `RECEIVED`, or the final 30-day `UNABLE_TO_CONFIRM` — keyed on `transactionHash` (see §6.6) |
-| `wallet.observeTokenKeyStateChanged` | a card ran out of payment keys, or a refresh replenished them — a `TokenKeyStateEvent` (see §8.1) |
+| `wallet.observeTokenKeyStateChanged` | a token ran out of payment keys, or a refresh replenished them — a `TokenKeyStateEvent` (see §8.1) |
 | `softpos.observeMerchantStatusChanged` | the merchant was deactivated, suspended or activated (see §8.1) |
 
 
@@ -2231,7 +2231,7 @@ and say nothing — so your app found out only if it happened to read again. All
 The rules below are the same for all four, and are worth reading once:
 
 - **Subscribe once, at start-up** — not per screen. The changes that matter most happen while no
-  screen is watching (a card suspended, a merchant deactivated, a payment settling days later), so
+  screen is watching (a token suspended, a merchant deactivated, a payment settling days later), so
   a per-screen subscription misses exactly the cases these exist for. The sample subscribes to the
   payment events (`softpos.observeTransactionResolved`, `wallet.observeTransactionResolved`,
   `wallet.observeCreditConfirmation`) in `src/session.tsx` (`src/paymentEventLog.ts`) and logs each one
@@ -2270,9 +2270,9 @@ const subs = [
 // on unmount: subs.forEach((s) => s.remove());
 ```
 
-**When a greyed-out card can pay again.** When a refresh gives new keys to a card that had none,
-`observeTokenKeyStateChanged` delivers `requiresOnline: false`. Reload the cards in the listener and the
-card is drawn as payable straight away, while the customer is still on the screen:
+**When a greyed-out token can pay again.** When a refresh gives new keys to a token that had none,
+`observeTokenKeyStateChanged` delivers `requiresOnline: false`. Reload the tokens in the listener and the
+token is drawn as payable straight away, while the customer is still on the screen:
 
 ```ts
 wallet.observeTokenKeyStateChanged(() => {
@@ -2280,25 +2280,25 @@ wallet.observeTokenKeyStateChanged(() => {
 });
 ```
 
-The event is sent only when the state changes: a refresh of a card that could already pay sends nothing.
+The event is sent only when the state changes: a refresh of a token that could already pay sends nothing.
 This needs SDK 3.0.11 or later. Earlier versions sent it only for the refresh done at sign-in on Android,
-and not for the selected card on iOS, so a card could stay grey until the list was next read.
+and not for the selected token on iOS, so a token could stay grey until the list was next read.
 
 **One limit to know about `observeTokenKeyStateChanged`**, because it changes how you word your UI: it
-fires when a payment consumes a card's last key and when a refresh gives new keys to a card that had
+fires when a payment consumes a token's last key and when a refresh gives new keys to a token that had
 none — the moments the SDK is actually executing. Payment keys *also* expire by clock, which happens with no SDK code running, so
-**nothing fires for that**; such a card simply reads as `requiresOnline` on your next
+**nothing fires for that**; such a token simply reads as `requiresOnline` on your next
 `wallet.getTokens()`. Do not present it as live coverage of every case. (`requiresOnline` here is
 the same value `getTokens()` reports — the SDK reads one function for both.) The event also carries
-`deviceNotBound: boolean`, the same value as `Token.deviceNotBound`: a card the backend refused to
+`deviceNotBound: boolean`, the same value as `Token.deviceNotBound`: a token the backend refused to
 issue keys to on this device arrives as `{ requiresOnline: false, deviceNotBound: true }` — prompt
 a remove-and-re-add, not a reconnect.
 
-**Where `wallet.observeTokenStatusChanged`'s answers come from:** the SDK polls each stored card's
+**Where `wallet.observeTokenStatusChanged`'s answers come from:** the SDK polls each stored token's
 server status itself on both platforms — Android from a background job (roughly every 15 minutes,
 even with the app backgrounded), iOS at configure, on every return to the foreground, and every
 15 minutes while the app runs (nothing runs while iOS keeps the app suspended; the next foreground
-catches up). The same poll also self-heals cards the server marks as needing refresh — a card
+catches up). The same poll also self-heals tokens the server marks as needing refresh — a token
 nearing its expiry date is re-provisioned in place, with no app involvement and no event unless
 the status genuinely changes. There is nothing to wire: no lifecycle observer, no manual sync call.
 
@@ -2347,7 +2347,7 @@ Every SDK call ends in one of two ways:
 2. **It resolves with an outcome** — for everything that happens while processing a request:
    approved, declined, failed, still pending, not sent to the bank, or never sent. The outcome is always the same
    fields: `responseStatus` and `responseStatusReason`, plus `responseCode` on payments and
-   add-card. See §9.2. A **read** (a status check, a credit check, a QR poll) resolves a
+   add-token. See §9.2. A **read** (a status check, a credit check, a QR poll) resolves a
    `VeyraLookup` instead — §9.4.
 
 So a `try`/`catch` around an SDK call catches integration bugs, not payment results. A declined
@@ -2416,7 +2416,7 @@ is typed as a plain `string`.
 
 | Field | What it is | How to use it |
 |---|---|---|
-| `responseCode` | Payments: the two-digit code (`'00'`, `'51'`, `'68'`…). Add-card: the issuer's decision. Absent on other calls | Receipts, disputes, support. **Never branch on it** |
+| `responseCode` | Payments: the two-digit code (`'00'`, `'51'`, `'68'`…). Add-token: the issuer's decision. Absent on other calls | Receipts, disputes, support. **Never branch on it** |
 | `responseStatus` | One of the seven statuses below | **Branch on this first** |
 | `responseStatusReason` | The named cause (`'INSUFFICIENT_FUNDS'`, `'NO_NETWORK_CONNECTION'`…) | Branch on it second; always keep a default |
 
@@ -2424,8 +2424,8 @@ is typed as a plain `string`.
 
 | `responseStatus` | What it means | Did the request reach Veyra? | Merchant order ID reusable? (payments) | What your app does |
 |---|---|---|---|---|
-| `'APPROVED'` | It was done | Yes | **No** — the order is paid | Complete the sale / show the card |
-| `'DECLINED'` | It was done, and someone with authority refused (issuer, bank, risk rules). No money moved | Yes | Yes | Show the reason. Don't retry automatically; the customer may try another card or method under the **same** order ID |
+| `'APPROVED'` | It was done | Yes | **No** — the order is paid | Complete the sale / show the token |
+| `'DECLINED'` | It was done, and someone with authority refused (issuer, bank, risk rules). No money moved | Yes | Yes | Show the reason. Don't retry automatically; the customer may try another token or method under the **same** order ID |
 | `'FAILED'` | It was not performed. On a payment, Veyra received it and retrying with the same reference won't help — mainly `94`, the order is already paid or possibly paid. On any call that is not a payment or a digitisation, it is also the answer when the request never reached Veyra (`NO_NETWORK_CONNECTION`, `INVALID_REQUEST`…) or was checked on the phone | Yes — or, on a non-payment call, maybe not (the reason says) | Yes, except after `94` | Fix what the reason names and try again. After `94`, take no further payment for the order |
 | `'PENDING'` | It may have been done; the outcome is not known yet | Maybe | **No** — it may be paid | **Never retry.** The SDK keeps checking and tells you when it's final |
 | `'ACCEPTED'` | **Payments only.** The customer was debited and the credit to the merchant's bank is queued. **Not final** | Yes | **No** — the customer was debited | **Never retry, and don't release goods yet.** Show "payment accepted". The SDK keeps checking and tells you when it becomes `'APPROVED'`, or `'FAILED'` / `CREDIT_FAILED` (the credit failed and the debit was reversed). No receipt and no credit confirmation until then |
@@ -2444,9 +2444,9 @@ the customer was debited and only the credit to the merchant's bank is outstandi
 
 Eight rules follow from this table:
 
-- **`NOT_SENT` is only for payments and digitisation.** The card tap, `chargeCustomerQr`,
+- **`NOT_SENT` is only for payments and digitisation.** The token tap, `chargeCustomerQr`,
   `createPaymentContext`, `payScannedContext`, `showQrToPay` and `digitise` may answer it — it tells
-  you the payment or the card never happened, so the same reference is still unused. Every other
+  you the payment or the token never happened, so the same reference is still unused. Every other
   call answers `FAILED` with the same reason (`NO_NETWORK_CONNECTION`, `SDK_UNABLE_TO_CONNECT`,
   `NOT_AUTHENTICATED`, `INVALID_REQUEST`, `MISSING_MANDATORY_CONFIG`…): fix the reason and try
   again. A call checked on the phone (`inspectCustomerQr`, `processReceipt`, `setActiveToken`) is
@@ -2462,8 +2462,8 @@ Eight rules follow from this table:
   `wallet.observeTransactionResolved`, §7.7 and §8.1).
 - **`RETRY` is final for that attempt.** The SDK never polls it; there is nothing to reconcile.
   It appears only on payments — non-payment calls that Veyra could not perform stay `FAILED`.
-- **Add-card (digitisation) is different.** There is no reference and no lookup. A digitisation
-  that gets no answer ends `FAILED` (never `PENDING`), because the card's keys can never be
+- **Add-token (digitisation) is different.** There is no reference and no lookup. A digitisation
+  that gets no answer ends `FAILED` (never `PENDING`), because the token's keys can never be
   delivered later. Start a new digitisation.
 - **Reads are never `PENDING`.** Bank lists, account eligibility, token status, softpos status
   and QR inspection change nothing, so any no-answer — sent or not — is `FAILED`
@@ -2636,7 +2636,7 @@ means the call has no response code by design.
 | `wallet.getTransactions(...)` | `TransactionSummary` | `responseCode` | `authorizationStatus` | `responseStatusReason` |
 | `wallet.refreshTransactionStatus(hash)` / `refreshCreditConfirmation(hash)` | `VeyraLookup<TransactionSummary>` | on `value` | on `value` | `failureReason` when the check could not be made |
 | `wallet.observeTransactionResolved` | `WalletTransactionResolvedEvent` | `responseCode` | `status` (never `'PENDING'`; `'ACCEPTED'` once, then the final status) | `reason` |
-| `wallet.digitise(...)` | `DigitiseResult` | add-card decision (`'APPROVED'` / `'APPROVE_REQUIRE_AUTH'` / `'DECLINED'`) | `responseStatus` | `responseStatusReason` |
+| `wallet.digitise(...)` | `DigitiseResult` | add-token decision (`'APPROVED'` / `'APPROVE_REQUIRE_AUTH'` / `'DECLINED'`) | `responseStatus` | `responseStatusReason` |
 | `wallet.verifyAccount(...)` | `VerifyAccountResponse` | issuer decision | `responseStatus` | `responseStatusReason` |
 | `wallet.getBanks(...)` | `BankList` | — | `responseStatus` | `responseStatusReason` |
 | `wallet.requestActivationCode(...)` / `wallet.activate(...)` | `ActivationCodeResponse` / `ActivateResponse` | — | `responseStatus` (and `status`: `'SUCCESS'` / `'FAILURE'`) | `responseStatusReason` (and the typed `failureCode`) |
@@ -2655,15 +2655,15 @@ Some things are not outcomes of a call and have their own vocabularies:
   (`isQrClaimed` is `true` while it is `IN_FLIGHT`) rather than asking for the state itself. Offer
   a fresh QR on `EXPIRED`.
 - `wallet.observeTapEvents`'s `transactionCompleted` status (`'APPROVED'` / `'DECLINED'` / `'ERROR'`,
-  Android only) is the **offline leg** — what the card told the terminal — not the issuer's
+  Android only) is the **offline leg** — what the token told the terminal — not the issuer's
   authorisation. That lands on the history row with the full triple.
 - `wallet.inspectScannedQr(payload)` answers `{ verified: true, handle, … }` or
   `{ verified: false, reason }` with `MALFORMED`, `MISSING_SIGNATURE`, `UNKNOWN_KEY`,
   `BAD_SIGNATURE` or `EXPIRED`. Every rejection ends the flow — no payment was attempted.
 - `softpos.tap.start`'s `onEvent` events `unsupportedCard` / `cardContactLost` are transient (the reader stays
   armed), and `{ type: 'ended', outcome }` (iOS) means the reader session closed **without** a
-  card — nothing was attempted.
-- Card lifecycle (`Token.status`, `observeTokenStatusChanged` — branch on `canPay`), merchant status
+  token — nothing was attempted.
+- Token lifecycle (`Token.status`, `observeTokenStatusChanged` — branch on `canPay`), merchant status
   (`'ACTIVE'` / `'INACTIVE'` / `'SUSPENDED'` / `'DEACTIVATED'` — branch on `canAcceptPayments`)
   and credit confirmation (`'RECEIVED'` / `'UNABLE_TO_CONFIRM'`, a settlement fact that never
   contradicts the payment's status) are states, not outcomes.
@@ -2684,37 +2684,37 @@ digitisation (tap, `chargeCustomerQr`, `createPaymentContext`, `payScannedContex
 | `NOT_SENT` | — | `AUTH_CANCELLED` | the customer dismissed the device authentication sheet | stay on the confirm screen, let them try again |
 | `NOT_SENT` | — | `AUTH_FAILED` | device authentication did not succeed | stay on the confirm screen |
 | `NOT_SENT` | — | `AUTH_UNAVAILABLE` | the device has no passcode and no biometrics | send the customer to Settings |
-| `NOT_SENT` | — | `ONLINE_REQUIRED` | the card has run out of payment keys | ask the user to go online; the SDK refreshes the card |
-| `NOT_SENT` | — | `TOKEN_NOT_ACTIVE` | the card is not active (e.g. suspended by the issuer) | show the card's state |
-| `NOT_SENT` | — | `AMOUNT_EXCEEDS_CARD_LIMIT` | the amount is larger than this card can pay in one go | offer a smaller amount or another card |
-| `NOT_SENT` | — | `DEVICE_NOT_BOUND` | the card was added on another device | remove the card and add it again on this phone |
+| `NOT_SENT` | — | `ONLINE_REQUIRED` | the token has run out of payment keys | ask the user to go online; the SDK refreshes the token |
+| `NOT_SENT` | — | `TOKEN_NOT_ACTIVE` | the token is not active (e.g. suspended by the issuer) | show the token's state |
+| `NOT_SENT` | — | `AMOUNT_EXCEEDS_CARD_LIMIT` | the amount is larger than this token can pay in one go | offer a smaller amount or another token |
+| `NOT_SENT` | — | `DEVICE_NOT_BOUND` | the token was added on another device | remove the token and add it again on this phone |
 | `NOT_SENT` | — | `MERCHANT_NOT_ACTIVE` | the merchant account is not active | contact support |
 | `NOT_SENT` | — | `MERCHANT_PROFILE_INCOMPLETE` | the merchant's account details are missing | finish merchant setup |
 | `NOT_SENT` / `FAILED` | — | `MISSING_MANDATORY_CONFIG` | no merchant is registered on this device (any merchant call), or terminal / merchant config is missing | register the merchant / pass the config |
 | `NOT_SENT` | — | `MODE_REFUSED` | the other mode's payment is in progress | wait for it to finish |
-| `NOT_SENT` | — | `CARD_READ_FAILED` | card tap: the card could not be read, so the payment ended before anything was sent | ask the customer to tap again; same order ID |
-| `NOT_SENT` | — | `TRANSACTION_IN_PROGRESS` | card tap: another payment is already armed or in flight on this device | finish or cancel it first |
-| `NOT_SENT` | — | `NO_ACTIVE_CARD` | wallet: no card is set as active (e.g. `wallet.showQrToPay`) | ask the user to choose a card |
-| `NOT_SENT` | — | `CARD_CANNOT_SHOW_QR` | wallet: the active card can't produce a QR | use another card or tap |
-| `NOT_SENT` | — | `CARD_CANNOT_PAY` | wallet scan-to-pay: the active card's material can't make a payment | remove the card and add it again |
+| `NOT_SENT` | — | `CARD_READ_FAILED` | token tap: the token could not be read, so the payment ended before anything was sent | ask the customer to tap again; same order ID |
+| `NOT_SENT` | — | `TRANSACTION_IN_PROGRESS` | token tap: another payment is already armed or in flight on this device | finish or cancel it first |
+| `NOT_SENT` | — | `NO_ACTIVE_CARD` | wallet: no token is set as active (e.g. `wallet.showQrToPay`) | ask the user to choose a token |
+| `NOT_SENT` | — | `CARD_CANNOT_SHOW_QR` | wallet: the active token can't produce a QR | use another token or tap |
+| `NOT_SENT` | — | `CARD_CANNOT_PAY` | wallet scan-to-pay: the active token's material can't make a payment | remove the token and add it again |
 | `FAILED` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | **reads only** (bank lists, eligibility, token status, softpos status): sent, no usable answer | retry as is — a read changes nothing |
 | `NOT_SENT` / `FAILED` | — | `SDK_INTERNAL_ERROR` | the SDK failed before sending (or, on a call checked on the phone, inside itself) | report to support; retry with the same order ID |
 | `PENDING` | `68` | `NO_RESPONSE_RECEIVED` | the request was sent but no answer came back (timeout, connection lost) | wait; the SDK resolves it |
 | `PENDING` | `06` | `UPSTREAM_ERROR` | Veyra answered with an error or something unreadable | wait; the SDK resolves it |
 | `PENDING` | — | `SDK_INTERNAL_ERROR` | the SDK failed after sending | wait; the SDK still resolves the payment |
-| `FAILED` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | **add-card only**: no answer after sending | start a new digitisation |
-| `FAILED` | — | `CARD_NOT_FOUND` | `setActiveToken`: no card with that reference is in this wallet | pass a `tokenUniqueReference` from `getTokens()` |
+| `FAILED` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | **add-token only**: no answer after sending | start a new digitisation |
+| `FAILED` | — | `CARD_NOT_FOUND` | `setActiveToken`: no token with that reference is in this wallet | pass a `tokenUniqueReference` from `getTokens()` |
 | `FAILED` | — | `NFC_DISABLED` | `openPaySession`: NFC is switched off (Android) | ask the user to turn NFC on, then open again |
 | `FAILED` | — | `NFC_UNAVAILABLE` | `openPaySession`: no NFC on this device — always on iOS, which cannot pay by tap | offer the QR rails |
 | `FAILED` | — | `MODE_REFUSED` | `openPaySession`: a SoftPOS payment is in progress (Android) | open again when it ends |
 | `FAILED` | — | `SCREEN_NOT_ACTIVE` | `openPaySession`: no screen is in front (Android) | open it from the live pay screen |
-| `FAILED` | — | `CARD_DATA_MISSING` | `setActiveToken` (Android): the card is listed but its payment data is not on this phone | remove the card and add it again |
+| `FAILED` | — | `CARD_DATA_MISSING` | `setActiveToken` (Android): the token is listed but its payment data is not on this phone | remove the token and add it again |
 | `FAILED` | — | `INVALID_RECEIPT` | `processReceipt`: not a Veyra receipt QR, or a field is missing or unreadable | ask for the merchant's receipt QR |
 | `FAILED` | — | `RECEIPT_NOT_FROM_THIS_WALLET` | `processReceipt`: no payment made by this wallet matches it | tell the customer it is not their receipt |
 | `FAILED` | — | `RECEIPT_MISMATCH` | `processReceipt`: amount, currency, date, merchant, reference or credit transaction id disagree with this wallet's record | don't store or show it as proof |
 | `FAILED` | — | `PAYMENT_NOT_CONFIRMED` | `processReceipt`: the payment's outcome is not confirmed yet | scan again shortly |
 | `FAILED` | — | `RECEIPT_FOR_ANOTHER_TRANSACTION` | `processReceipt` with `expectedHash`: the receipt is for another transaction | open the scan from the right transaction |
-| `FAILED` | — | `UNRECOGNISED_RESPONSE_CODE` | **add-card only**: the Veyra token service answered with a code this SDK version doesn't know; the card was discarded, nothing stored | start a new add-card; update the SDK if it persists |
+| `FAILED` | — | `UNRECOGNISED_RESPONSE_CODE` | **add-token only**: the Veyra token service answered with a code this SDK version doesn't know; the token was discarded, nothing stored | start a new add-token; update the SDK if it persists |
 
 **`NO_NETWORK_CONNECTION` vs `SDK_UNABLE_TO_CONNECT` vs `ONLINE_REQUIRED`.** All three end with
 "get online", and they need different copy:
@@ -2723,26 +2723,26 @@ digitisation (tap, `chargeCustomerQr`, `createPaymentContext`, `payScannedContex
   reconnects.
 - **`SDK_UNABLE_TO_CONNECT`** — the phone is online, but the connection to Veyra could not be
   opened. The user's connection is not the problem; try again shortly.
-- **`ONLINE_REQUIRED`** — the *card* has run out of payment keys. The phone is usually online
-  already; the SDK refreshes the card itself, typically within seconds. A card state, not a
+- **`ONLINE_REQUIRED`** — the *token* has run out of payment keys. The phone is usually online
+  already; the SDK refreshes the token itself, typically within seconds. A token state, not a
   network state.
 
 **`NOT_AUTHENTICATED`.** With a `VeyraAssertionProvider` it usually means nobody is signed in to
 your app — send the user to sign-in, then retry. The SDK never falls back to another connection
 mode (§4.2).
 
-**Card-read failures — "card not supported, tap again".** When a tapped card cannot be read, the
+**Token-read failures — "token not supported, tap again".** When a tapped token cannot be read, the
 reader normally stays armed and you get the `unsupportedCard` / `cardContactLost` tap events — no
-`result` event fires. Give the merchant one message — "Card not supported — try another card" —
-and keep the waiting screen up. When a card-read failure does end the payment, the `result` is
+`result` event fires. Give the merchant one message — "Token not supported — try another token" —
+and keep the waiting screen up. When a token-read failure does end the payment, the `result` is
 `NOT_SENT` / `CARD_READ_FAILED`: nothing was sent, so ask for another tap and keep the same order
-ID. The `message` names the card-level cause for support; a support log may quote the Android
+ID. The `message` names the token-level cause for support; a support log may quote the Android
 native code behind it: `NO_NFC_TAG`,
 `NFC_CONNECTION_FAILED`, `APPLICATION_SELECTION_FAILED`, `NO_COMBINATION_RESULT`,
 `NO_AID_SELECTED`, `NO_GPO_RESULT`, `GPO_FAILED`, `READ_RECORDS_FAILED`,
 `PROCESSING_RESTRICTIONS_FAILED`, `CID_VALIDATION_FAILED`, `NO_FINAL_CID`, `GENERATE_AC_FAILED`,
-`NO_CRYPTOGRAM_RESULT`, `CDA_FAILED_TC`, `CDA_FAILED_AAC`, `NO_TTQ_IN_PDOL` (the card does not ask
-for the terminal transaction qualifiers) or `TC_NOT_SUPPORTED` (the card approved offline; this
+`NO_CRYPTOGRAM_RESULT`, `CDA_FAILED_TC`, `CDA_FAILED_AAC`, `NO_TTQ_IN_PDOL` (the token does not ask
+for the terminal transaction qualifiers) or `TC_NOT_SUPPORTED` (the token approved offline; this
 product authorises online only). Never end the sale on one.
 
 **A connect timeout is `PENDING`, not `NOT_SENT`.** The request may have been delivered and only
@@ -2755,7 +2755,7 @@ The triple is not payment-only. Every Veyra service the SDK talks to — the Vey
 the Veyra token service, and through them the switch and the issuer's gateway — answers with the
 same fields: `responseStatus` (`APPROVED` / `DECLINED` / `FAILED` / `PENDING`, and on payments `ACCEPTED` and
 `RETRY`) and `responseStatusReason`, plus a human `message`. **Payments** also carry `responseCode`, an
-ISO 8583-style code. **Add-card** carries its own decision in `responseCode`: `'APPROVED'`,
+ISO 8583-style code. **Add-token** carries its own decision in `responseCode`: `'APPROVED'`,
 `'APPROVE_REQUIRE_AUTH'` or `'DECLINED'` (not an ISO number). Other non-payment calls carry no
 `responseCode`. The SDK passes all of these to your app unchanged. Tables B–D list them by
 service.
@@ -2770,11 +2770,11 @@ every status lookup. One code always means one reason.
 | `00` | `APPROVED` | `APPROVED` | approved | complete |
 | `05` | `DECLINED` | `DO_NOT_HONOR` | the bank refused without a specific reason | show it; another payment method |
 | `07` | `RETRY` | `ACCOUNT_VALIDATION_FAILED` | the beneficiary account failed validation, so the debit was never requested; nothing was charged | check the merchant's account details, then retry with the **same** order ID |
-| `14` | `DECLINED` | `INVALID_TOKEN` | the card token is not valid | the customer should re-add the card |
+| `14` | `DECLINED` | `INVALID_TOKEN` | the token is not valid | the customer should re-add the token |
 | `21` | `RETRY` | `NAME_ENQUIRY_FAILED` | the beneficiary account lookup could not be completed, so the debit was never requested; nothing was charged | check the merchant's account details, then retry with the **same** order ID |
 | `51` | `DECLINED` | `INSUFFICIENT_FUNDS` | not enough funds | another payment method |
-| `54` | `DECLINED` | `EXPIRED_CARD_OR_TOKEN` | the card or token has expired | re-add the card |
-| `58` | `DECLINED` | `DOMAIN_RESTRICTION_FAILED` | the card can't be used this way (wrong channel / domain) | another payment method |
+| `54` | `DECLINED` | `EXPIRED_CARD_OR_TOKEN` | the token has expired | re-add the token |
+| `58` | `DECLINED` | `DOMAIN_RESTRICTION_FAILED` | the token can't be used this way (wrong channel / domain) | another payment method |
 | `61` | `DECLINED` | `LIMIT_EXCEEDED` | an amount limit was exceeded | smaller amount |
 | `63` | `DECLINED` | `SUSPECTED_FRAUD` | refused by risk checks | don't retry |
 | `65` | `DECLINED` | `VELOCITY_LIMIT_EXCEEDED` | too many payments in a short time | try later |
@@ -2788,7 +2788,7 @@ every status lookup. One code always means one reason.
 | `96` | `PENDING` | `SYSTEM_MALFUNCTION` | the Veyra payment gateway hit an internal error while processing | wait; the SDK resolves it |
 | `12` | `RETRY` | `QR_EXPIRED` | QR payments: the payment code expired; nothing was charged | show a new QR for the **same** order |
 | `12` | `RETRY` | `QR_ALREADY_USED` | Customer QR (SoftPOS `chargeCustomerQr`): the customer's QR was already used for a payment, by this merchant or any other. Nothing was charged, and nothing about the earlier payment is returned. `12` is shared with `QR_EXPIRED`: the reason says which | ask the customer to show a new QR, then charge it with the **same** order |
-| `12` | `RETRY` | `QR_ALREADY_USED` | Merchant QR (wallet `payScannedContext`): the merchant's QR was already used by another card. Nothing was charged, and nothing about the other payment is returned | ask the merchant for a new QR |
+| `12` | `RETRY` | `QR_ALREADY_USED` | Merchant QR (wallet `payScannedContext`): the merchant's QR was already used by another token. Nothing was charged, and nothing about the other payment is returned | ask the merchant for a new QR |
 | `13` | `RETRY` | `AMOUNT_MISMATCH` | QR payments: amount or currency doesn't match the code; nothing was charged | show a new QR for the **same** order |
 | `25` | `RETRY` | `UNABLE_TO_LOCATE_RECORD` | a status lookup found no such payment, so nothing was debited | the order can be paid — use the **same** order ID |
 | `30` | `RETRY` | `INVALID_REQUEST` (or a more specific reason: `CALLER_NOT_AUTHORISED`, `DEVICE_ATTESTATION_FAILED`, `DEVICE_NOT_REGISTERED`) | the gateway refused the request before sending it on; nothing was charged | fix the request, then retry the **same** order. `DEVICE_NOT_REGISTERED`: the payment came from a phone other than the merchant's registered one — update the merchant from this phone (which re-registers it), then retry |
@@ -2805,30 +2805,30 @@ never the payment's outcome (§9.4).
 **An unknown code is not a decline.** Read the status. If that is unrecognised too, treat the
 payment as unresolved and look it up, rather than reporting a refusal.
 
-#### Table C — Veyra token service (wallet: add-card, activation, card lifecycle)
+#### Table C — Veyra token service (wallet: add-token, activation, token lifecycle)
 
-Wallet API only. No `responseCode` except on add-card.
+Wallet API only. No `responseCode` except on add-token.
 
 | Call | Status | Code | Reason | Meaning / what your app does |
 |---|---|---|---|---|
-| Add card (`wallet.digitise`) | `APPROVED` | `APPROVED` | — | the card is added and active |
-| Add card | `APPROVED` | `APPROVE_REQUIRE_AUTH` | — (or the identity mismatch, below) | added, but the customer must activate it — run activation with the returned `activationMethods` (§6.2) |
-| Add card | `DECLINED` | `DECLINED` | the issuer's reason (below) | the issuer refused this account; show the reason |
-| Add card | `DECLINED` | `DECLINED` | `SUSPECTED_FRAUD` | Veyra's fraud checks refused this add-card before anything was created; no card is stored. Don't retry automatically; tell the customer the card can't be added and to contact their bank |
-| Add card | `FAILED` | — | `INTERNAL_ERROR` | the Veyra token service could not complete it; start a new add-card |
-| Add card | `FAILED` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | no answer (Table A). The card may have been created without reaching the phone: switch it off with `wallet.deactivateDigitise(result.clientRequestId)`, then start a new add-card |
+| Add token (`wallet.digitise`) | `APPROVED` | `APPROVED` | — | the token is added and active |
+| Add token | `APPROVED` | `APPROVE_REQUIRE_AUTH` | — (or the identity mismatch, below) | added, but the customer must activate it — run activation with the returned `activationMethods` (§6.2) |
+| Add token | `DECLINED` | `DECLINED` | the issuer's reason (below) | the issuer refused this account; show the reason |
+| Add token | `DECLINED` | `DECLINED` | `SUSPECTED_FRAUD` | Veyra's fraud checks refused this add-token before anything was created; no token is stored. Don't retry automatically; tell the customer the token can't be added and to contact their bank |
+| Add token | `FAILED` | — | `INTERNAL_ERROR` | the Veyra token service could not complete it; start a new add-token |
+| Add token | `FAILED` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | no answer (Table A). The token may have been created without reaching the phone: switch it off with `wallet.deactivateDigitise(result.clientRequestId)`, then start a new add-token |
 | Activation code request (`wallet.requestActivationCode`) | `FAILED` | — | `TOKEN_NOT_FOUND`, `ACTIVATION_LOCKED`, `CODE_REQUEST_RATE_LIMITED`, `ACTIVATION_FAILED` | can't send a code now; locked / rate-limited → wait or contact the issuer |
-| Activation code verify (`wallet.activate`) | `FAILED` | — | `CODE_INVALID`, `CODE_EXPIRED`, `MAX_ATTEMPTS_EXCEEDED`, `NO_PENDING_ACTIVATION`, `TOKEN_NOT_ACTIVATABLE`, `ACTIVATION_LOCKED`, `TOKEN_NOT_FOUND`, `ACTIVATION_FAILED` | wrong / expired code → ask again (`attemptsRemaining` says how many are left); max attempts or locked → remove the card and add it again (`recommendDelete`) |
-| Card status (`wallet.tokenStatus`) | `FAILED` | — | `TOKEN_NOT_FOUND` | the card isn't known to the token service |
-| Card remove (`wallet.deactivateToken`) | `FAILED` | — | `TOKEN_NOT_FOUND`, `TOKEN_STATE_CONFLICT` | the card isn't known, or the change isn't allowed from its current state — the card was **not** removed |
-| Card remove (`wallet.deactivateToken`) | `PENDING` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | sent, no usable answer — read `tokenStatus` before trying again |
-| Add card | `FAILED` | `DECLINED` | `BVN_REQUIRED` | No BVN was sent and your payment app provider is not registered as the account issuer; nothing was created. Collect the customer's BVN and add the card again |
-| Add card | `FAILED` | — | `DUPLICATE_CLIENT_REQUEST_ID` | This `clientRequestId` was already used for an add card; nothing was created. Send a new one (or leave it unset so the SDK generates one) |
-| Switch off a lost add card (`wallet.deactivateDigitise`) | `APPROVED` | — | — | The card the add card created was switched off (or already was); `tokenUniqueReference` names it. Let the customer add the card again |
-| Switch off a lost add card | `FAILED` | — | `NO_TOKEN_CREATED` | The add card ended before a card was created — nothing to switch off |
-| Switch off a lost add card | `FAILED` | — | `DIGITISATION_NOT_FOUND` | No finished add card with that id from this phone; one still running is not found until it ends — call again after a minute |
-| Switch off a lost add card | `FAILED` | — | `TOKEN_STATE_CONFLICT` | The card's status does not allow it to be switched off |
-| Switch off a lost add card | `PENDING` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | Sent, no usable answer — call again; a repeat is harmless |
+| Activation code verify (`wallet.activate`) | `FAILED` | — | `CODE_INVALID`, `CODE_EXPIRED`, `MAX_ATTEMPTS_EXCEEDED`, `NO_PENDING_ACTIVATION`, `TOKEN_NOT_ACTIVATABLE`, `ACTIVATION_LOCKED`, `TOKEN_NOT_FOUND`, `ACTIVATION_FAILED` | wrong / expired code → ask again (`attemptsRemaining` says how many are left); max attempts or locked → remove the token and add it again (`recommendDelete`) |
+| Token status (`wallet.tokenStatus`) | `FAILED` | — | `TOKEN_NOT_FOUND` | the token isn't known to the token service |
+| Token remove (`wallet.deactivateToken`) | `FAILED` | — | `TOKEN_NOT_FOUND`, `TOKEN_STATE_CONFLICT` | the token isn't known, or the change isn't allowed from its current state — the token was **not** removed |
+| Token remove (`wallet.deactivateToken`) | `PENDING` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | sent, no usable answer — read `tokenStatus` before trying again |
+| Add token | `FAILED` | `DECLINED` | `BVN_REQUIRED` | No BVN was sent and your payment app provider is not registered as the account issuer; nothing was created. Collect the customer's BVN and add the token again |
+| Add token | `FAILED` | — | `DUPLICATE_CLIENT_REQUEST_ID` | This `clientRequestId` was already used for an add token; nothing was created. Send a new one (or leave it unset so the SDK generates one) |
+| Switch off a lost add token (`wallet.deactivateDigitise`) | `APPROVED` | — | — | The token the add token created was switched off (or already was); `tokenUniqueReference` names it. Let the customer add the token again |
+| Switch off a lost add token | `FAILED` | — | `NO_TOKEN_CREATED` | The add token ended before a token was created — nothing to switch off |
+| Switch off a lost add token | `FAILED` | — | `DIGITISATION_NOT_FOUND` | No finished add token with that id from this phone; one still running is not found until it ends — call again after a minute |
+| Switch off a lost add token | `FAILED` | — | `TOKEN_STATE_CONFLICT` | The token's status does not allow it to be switched off |
+| Switch off a lost add token | `PENDING` | — | `NO_RESPONSE_RECEIVED` / `UPSTREAM_ERROR` | Sent, no usable answer — call again; a repeat is harmless |
 | Bank lookup (`wallet.getBanks(accountNumber)`, `wallet.verifyAccount`) | `FAILED` | — | `INVALID_ACCOUNT_NUMBER` | check the account number |
 
 The two activation calls carry `responseStatus` / `responseStatusReason` like every other call,
@@ -2837,9 +2837,9 @@ call the two reasons are the same value. Branch on `failureCode` for the activat
 cases (§6.2); a call that never reached Veyra is `'FAILED'` with a `responseStatusReason`
 (`NO_NETWORK_CONNECTION`, `NOT_AUTHENTICATED`…) and no `failureCode`.
 
-The SDK refreshes a card's payment keys itself; that call's result is not returned to your app.
-You see it as card state instead — `Token.requiresOnline`, `wallet.observeTokenKeyStateChanged` and
-`wallet.observeTokenStatusChanged` (§8.1). An expired card is never refreshed: the customer adds it
+The SDK refreshes a token's payment keys itself; that call's result is not returned to your app.
+You see it as token state instead — `Token.requiresOnline`, `wallet.observeTokenKeyStateChanged` and
+`wallet.observeTokenStatusChanged` (§8.1). An expired token is never refreshed: the customer adds it
 again.
 
 #### Table D — Veyra payment gateway, non-payment calls (merchant: registration and QR codes)
@@ -2862,7 +2862,7 @@ when sent with no usable answer (§7.1, §7.3).
 `INVALID_REQUEST`, `NOT_FOUND`, `INTERNAL_ERROR` and `AUTHENTICATION_FAILURE`, with status
 `FAILED`, are used when nothing more specific applies. Show the message.
 
-#### Add a card — the issuer's reasons
+#### Add a token — the issuer's reasons
 
 `wallet.digitise` and `wallet.verifyAccount` carry the issuer's decision and the call's status
 separately. Keep them apart:
@@ -2896,7 +2896,7 @@ nothing was created):
 
 | Cause | The `message` you receive |
 |---|---|
-| `BVN_REQUIRED` | "BVN is required for this payment app provider" — no `bvn` was sent and your payment app provider is not registered as the account issuer. Collect the customer's BVN and add the card again |
+| `BVN_REQUIRED` | "BVN is required for this payment app provider" — no `bvn` was sent and your payment app provider is not registered as the account issuer. Collect the customer's BVN and add the token again |
 
 **The account cannot be tokenised** (`DECLINED` — the flow ends):
 
@@ -2924,7 +2924,7 @@ nothing was created):
 | `PAYMENT_APPLICATION_NOT_ALLOWED` | "Payment application is not permitted" |
 | `TOKEN_TYPE_NOT_ALLOWED` | "Token type is not permitted" |
 | `CUSTOMER_ID_NOT_ALLOWED` | "Customer identifier is not permitted" |
-| `MAX_ACTIVE_TOKENS_EXCEEDED` | "Maximum number of active tokens has been exceeded" — the customer must remove a card before adding another |
+| `MAX_ACTIVE_TOKENS_EXCEEDED` | "Maximum number of active tokens has been exceeded" — the customer must remove a token before adding another |
 | `NO_VALID_ACTIVATION_METHOD` | "No valid activation method is available" — the issuer has no way to reach this customer for step-up |
 
 **Risk refused it** (`DECLINED`):
@@ -2955,7 +2955,7 @@ paid or possibly paid** — that is what stops a double charge.
 |---|---|---|
 | `NOT_SENT` (payments only) | Yes, once the reason is fixed (connect, authenticate, tap again…) — except `CANCELLED`, which was your own choice | The **same** one |
 | `RETRY` | Yes, once the reason is fixed (`30`: fix the request; `12` / `13`: show a new QR; `07` / `21`: check the merchant's account details; `91`: try again shortly) | The **same** one |
-| `DECLINED` | Not automatically; another card or method is the customer's choice | The **same** one is accepted |
+| `DECLINED` | Not automatically; another token or method is the customer's choice | The **same** one is accepted |
 | `FAILED` | Only after fixing what the reason names — **never** for `DUPLICATE_MERCHANT_ORDER_ID` (the order is paid or still being confirmed) | The **same** one is accepted, except after `94` |
 | `PENDING` | **Never** — wait for the SDK to resolve it | — (a new attempt is refused `94`) |
 | `ACCEPTED` | **Never** — the customer was debited. Wait for the SDK to report `APPROVED` or `FAILED` | — (a new attempt is refused `94`) |
@@ -2970,7 +2970,7 @@ been. Veyra applies one precedence rule over all of an order's attempts:
 | 1 | any attempt `APPROVED` | **`APPROVED`** — paid |
 | 2 | otherwise, any attempt `ACCEPTED` | **`ACCEPTED`** — debited; waiting for the credit to be approved |
 | 3 | otherwise, any attempt `PENDING` (including one still in flight) | **`PENDING`** — may be paid |
-| 4 | otherwise, the **latest** attempt | its status: `DECLINED`, `FAILED` or `RETRY` (card A declined, then card B ended `RETRY` → the order reads `RETRY`) |
+| 4 | otherwise, the **latest** attempt | its status: `DECLINED`, `FAILED` or `RETRY` (token A declined, then token B ended `RETRY` → the order reads `RETRY`) |
 | 5 | no attempts | `RETRY` / `25` / `UNABLE_TO_LOCATE_RECORD` — nothing was debited; the order can be paid |
 
 The attempt that sets the order's status (the approved one, else the accepted one, else the pending one, else the latest)
@@ -2981,7 +2981,7 @@ attempt is its own row, apply the same rule to the rows sharing a `merchantOrder
 order's status, not on the newest row. `softpos.paymentStatus(merchantOrderId)` (§7.6) applies the
 rule for you, including to attempts this device never recorded.
 
-Add-card has no order ID: a `FAILED` or `NOT_SENT` digitisation is simply started again. A call
+Add-token has no order ID: a `FAILED` or `NOT_SENT` digitisation is simply started again. A call
 that is neither a payment nor a digitisation has no reference to keep: a `FAILED` answer just means
 fix the reason and try again. The
 sample's `GetPaidScreen` keeps the order ID after a `NOT_SENT`, `RETRY`, `DECLINED` or `FAILED`
@@ -3049,7 +3049,7 @@ Setup takes the same arguments in the same order on Android, iOS and React Nativ
 
 ### Migrating from 3.0.0 — Wallet
 
-The wallet now uses the same names as the Android and iOS SDKs. Cards are *tokens*, identified by
+The wallet now uses the same names as the Android and iOS SDKs. Tokens are *tokens*, identified by
 `tokenUniqueReference`, and every listener follows one pattern: `observeX(listener)` returns a
 subscription, and `stopObservingX()` removes every listener of that kind.
 
@@ -3060,9 +3060,9 @@ subscription, and `stopObservingX()` removes every listener of that kind.
 | `wallet.setActiveCard(card.id)` | `wallet.setActiveToken(token.tokenUniqueReference)` |
 | `Card` (with `id` and, on Android, `tokenId`) | `Token` — no `id` or `tokenId`; use `tokenUniqueReference`, now always set |
 | `wallet.requestActivationCode(ref, medium, contact, reason)` | `wallet.requestActivationCode(ref, medium, reason)` — the issuer sends the code to the contact it holds for `medium` |
-| `wallet.observeActivation(ref)` + `wallet.onActivationEvent(cb)` | `wallet.observeActivation(ref, onActivated, onTimeout, onError?)` — the callbacks for that card, fired once; `stopActivationObserver(ref)` drops them |
+| `wallet.observeActivation(ref)` + `wallet.onActivationEvent(cb)` | `wallet.observeActivation(ref, onActivated, onTimeout, onError?)` — the callbacks for that token, fired once; `stopActivationObserver(ref)` drops them |
 | `wallet.onTapEvent(cb)` | `wallet.observeTapEvents(cb)` / `stopObservingTapEvents()` (Android only, as before) |
-| tap event `activationFailed` | Removed — `setActiveToken` already answers `FAILED` / `CARD_DATA_MISSING` for that card |
+| tap event `activationFailed` | Removed — `setActiveToken` already answers `FAILED` / `CARD_DATA_MISSING` for that token |
 | `wallet.onQrExpired(cb)` | `wallet.showQrToPay(amountMinorUnits, onExpired)` — the callback belongs to the QR it was rendered with; a new `showQrToPay` replaces it and `cancelQrExpiry()` clears it |
 | `wallet.onTokenStatusChanged(cb)` | `wallet.observeTokenStatusChanged(cb)` / `stopObservingTokenStatusChanged()` |
 | `wallet.onTransactionResolved(cb)` | `wallet.observeTransactionResolved(cb)` / `stopObservingTransactionResolved()` |
@@ -3121,7 +3121,7 @@ the cause. In 3.0.0 the promise resolves, and the cause is the outcome's `respon
 | `NO_NETWORK_CONNECTION` | Resolves `NO_NETWORK_CONNECTION` — `NOT_SENT` on a payment or a digitisation, `FAILED` on any other call; on a read, `failureReason: 'NO_NETWORK_CONNECTION'` |
 | `NOT_AUTHENTICATED` | Resolves `NOT_AUTHENTICATED` — `NOT_SENT` on a payment or a digitisation, `FAILED` on any other call |
 | `AUTH_CANCELLED` / `AUTH_FAILED` / `AUTH_UNAVAILABLE` (`payScannedContext`, `showQrToPay`) | Resolves `NOT_SENT` with the same reason |
-| `ONLINE_REQUIRED` / `AMOUNT_EXCEEDS_CARD_LIMIT` / `TOKEN_NOT_ACTIVE` / `DEVICE_NOT_BOUND` | Resolves `NOT_SENT` with the same reason (the per-card refusal event, now `wallet.observePaymentRefusals`, is unchanged) |
+| `ONLINE_REQUIRED` / `AMOUNT_EXCEEDS_CARD_LIMIT` / `TOKEN_NOT_ACTIVE` / `DEVICE_NOT_BOUND` | Resolves `NOT_SENT` with the same reason (the per-token refusal event, now `wallet.observePaymentRefusals`, is unchanged) |
 | `NO_ACTIVE_CARD` / `CARD_CANNOT_SHOW_QR` | Resolves `NOT_SENT` with the same reason |
 | `MODE_REFUSED` | Resolves `NOT_SENT` / `MODE_REFUSED` (on a tap: a `NOT_SENT` `result` event) |
 | `MISSING_MANDATORY_CONFIG` (no merchant registered) | Resolves `MISSING_MANDATORY_CONFIG` — `NOT_SENT` on the tap, `chargeCustomerQr` and `createPaymentContext`, `FAILED` on registration and status calls |
@@ -3131,7 +3131,7 @@ the cause. In 3.0.0 the promise resolves, and the cause is the outcome's `respon
 | A rejection from `chargeCustomerQr` (transport failure) | Always resolves `CustomerQrChargeOutcome`; offline is `NOT_SENT` / `NO_NETWORK_CONNECTION` |
 | A rejection from `processReceipt` (`UNKNOWN`) | Resolves a `ReceiptScan`: `APPROVED` with `receipt`, or `FAILED` / `INVALID_RECEIPT` · `RECEIPT_NOT_FROM_THIS_WALLET` · `RECEIPT_MISMATCH` · `PAYMENT_NOT_CONFIRMED` · `RECEIPT_FOR_ANOTHER_TRANSACTION` |
 | A rejection from `reconcilePendingTransactions` (`UNKNOWN`) | Resolves a `ReconcileResult`; `failureReason` set only when the reconcile could not run |
-| A rejection from iOS `setActiveCard` (`UNKNOWN`, card not in the wallet) | Resolves a `TokenSelection`: `FAILED` / `CARD_NOT_FOUND` (Android also `CARD_DATA_MISSING`) |
+| A rejection from iOS `setActiveCard` (`UNKNOWN`, token not in the wallet) | Resolves a `TokenSelection`: `FAILED` / `CARD_NOT_FOUND` (Android also `CARD_DATA_MISSING`) |
 
 **What still rejects:** the five setup codes — `NOT_CONFIGURED`, `NOT_SIGNED_IN`,
 `INVALID_CONFIGURATION` (new: it replaces `VALIDATION` on `Veyra.initialize`), `SESSION_REQUIRED`,
@@ -3146,10 +3146,10 @@ the cause. In 3.0.0 the promise resolves, and the cause is the outcome's `respon
 | `softpos.getBanks` | `Bank[]` | `SettlementBankList` — `banks` + triple |
 | `wallet.tokenStatus` | `CardStatus \| string` | `TokenStatusResult` — `tokenStatus` + triple |
 | `wallet.checkTokenActive` | `boolean` | **removed** — `tokenStatus(ref)` and compare `tokenStatus === 'ACTIVE'` |
-| `wallet.deactivateToken` | `{ tokenUniqueReference, status, message }` | `TokenStatusUpdateResponse` — gains the triple; only `'APPROVED'` removed the card |
+| `wallet.deactivateToken` | `{ tokenUniqueReference, status, message }` | `TokenStatusUpdateResponse` — gains the triple; only `'APPROVED'` removed the token |
 | `wallet.showQrToPay` | `PaymentQr` (rejected when no QR could be made) | `PaymentQr` with the triple; `payload`, `tokenUniqueReference`, `transactionHash` nullable (set on `'APPROVED'`) |
 | `wallet.refreshTransactionStatus` / `refreshCreditConfirmation` | `TransactionSummary \| null` | `VeyraLookup<TransactionSummary>` |
-| `wallet.setActiveCard` | `void` (iOS rejected `UNKNOWN` for a card not in the wallet) | `TokenSelection` (`setActiveToken`) — `APPROVED`, or `FAILED` / `CARD_NOT_FOUND` · `CARD_DATA_MISSING` (Android) |
+| `wallet.setActiveCard` | `void` (iOS rejected `UNKNOWN` for a token not in the wallet) | `TokenSelection` (`setActiveToken`) — `APPROVED`, or `FAILED` / `CARD_NOT_FOUND` · `CARD_DATA_MISSING` (Android) |
 | `wallet.processReceipt` | `TransactionReceipt` (rejected `UNKNOWN` when refused) | `ReceiptScan` — `receipt` (set on `'APPROVED'`) + status and reason |
 | `wallet.reconcilePendingTransactions` | `void` (rejected `UNKNOWN` when it could not run) | `ReconcileResult` — `checked`, `failureReason`, `message` |
 | `softpos.register` | `MerchantRegistrationResult` | gains `responseStatus` / `responseStatusReason` |
@@ -3190,7 +3190,7 @@ transaction-resolved events (`wallet.observeTransactionResolved`, `softpos.obser
 | `softpos.tap.cancel(sessionId)` | **removed** — `softpos.cancelPayment(merchantOrderId)`, by the order ID the tap was started with. It answers a `CancelResult` and no longer stops a payment that has already been sent |
 | — (a QR create or a customer-QR charge could not be cancelled) | `softpos.cancelPayment(merchantOrderId)` covers them too |
 | — (scan-to-pay could not be cancelled) | `wallet.cancelPayment(merchantOrderId)`, with the inspection's `merchantOrderId` |
-| — (add card could not be cancelled) | `wallet.cancelDigitise(clientRequestId)`; pass your own `clientRequestId` to `digitise` |
+| — (add token could not be cancelled) | `wallet.cancelDigitise(clientRequestId)`; pass your own `clientRequestId` to `digitise` |
 
 ### 9.6 Where the codes come from
 
@@ -3309,16 +3309,16 @@ interface TapResult {           // the tap `result` event
 
 ### 9.8 Cancelling a call
 
-A payment or an add-card can be cancelled **only while its request is still on the device**. Once
+A payment or an add-token can be cancelled **only while its request is still on the device**. Once
 it has been sent, nothing is cancellable: the call carries on and delivers its normal result.
 
 Every cancel names the call by a reference you already hold:
 
 | Call | Cancel | Reference |
 |---|---|---|
-| Card tap (`softpos.tap.start`), customer-QR charge (`chargeCustomerQr`), get-paid QR create (`createPaymentContext`) | `softpos.cancelPayment(merchantOrderId)` | the merchant order ID the payment was started with — you don't say which rail |
+| Token tap (`softpos.tap.start`), customer-QR charge (`chargeCustomerQr`), get-paid QR create (`createPaymentContext`) | `softpos.cancelPayment(merchantOrderId)` | the merchant order ID the payment was started with — you don't say which rail |
 | Scan-to-pay (`wallet.payScannedContext`) | `wallet.cancelPayment(merchantOrderId)` | the inspection's `merchantOrderId` — the order ID signed into the QR (`null` on a QR that carries none: that payment cannot be cancelled) |
-| Add a card (`wallet.digitise`) | `wallet.cancelDigitise(clientRequestId)` | the `clientRequestId` you passed to `digitise` (without one, the add-card cannot be cancelled) |
+| Add a token (`wallet.digitise`) | `wallet.cancelDigitise(clientRequestId)` | the `clientRequestId` you passed to `digitise` (without one, the add-token cannot be cancelled) |
 
 The merchant and wallet sides keep separate books, so in an app that does both, the wallet's
 `cancelPayment('ORDER-1')` never cancels the merchant's own payment with the same order ID.
@@ -3354,7 +3354,7 @@ the call still delivers its own outcome:
 | `'TOO_LATE_TO_CANCEL_REQUEST_ALREADY_SENT'` | The request has already left the device | "This can no longer be cancelled" — keep waiting; the call delivers its normal result |
 | `'TOO_LATE_TO_CANCEL_TASK_ALREADY_PROCESSED'` | The call had already finished | The result it already delivered |
 | `'NO_PAYMENT_IN_PROGRESS_FOR_ORDER_ID'` | No payment with that order ID is armed or running (wrong ID, never started, already finished, or a scanned QR with no order ID) | Nothing is in progress — just go back |
-| `'NO_DIGITISATION_IN_PROGRESS_FOR_CLIENT_REQUEST_ID'` | No add-card with that `clientRequestId` is running (wrong ID, started without one, already finished) | Nothing is in progress — just go back |
+| `'NO_DIGITISATION_IN_PROGRESS_FOR_CLIENT_REQUEST_ID'` | No add-token with that `clientRequestId` is running (wrong ID, started without one, already finished) | Nothing is in progress — just go back |
 
 The cancel promises reject only with a setup error (§9.1), like every other call.
 
@@ -3362,11 +3362,11 @@ The cancel promises reject only with a setup error (§9.1), like every other cal
 
 | Rail | Cancellable (still on the device) | Not cancellable (sent) |
 |---|---|---|
-| Card tap | arming and waiting for a tap, reading the card, the moment after the card is read until the request is sent | contacting the bank — after `sendingRequestOnline` the tap ends with its normal result |
+| Token tap | arming and waiting for a tap, reading the token, the moment after the token is read until the request is sent | contacting the bank — after `sendingRequestOnline` the tap ends with its normal result |
 | Customer-QR charge | preparing the charge, before it is sent | once sent |
 | Get-paid QR create | before the create request is sent | once sent; a QR already on screen has been created — closing the screen just stops showing it |
 | Scan-to-pay | key top-up, the authentication sheet, building the payment | once sent. An authentication sheet already showing stays up until the customer dismisses it |
-| Add a card | attestation and preparing the request, before it is sent | once sent — an approved card is stored as usual |
+| Add a token | attestation and preparing the request, before it is sent | once sent — an approved token is stored as usual |
 | Show-QR-to-pay (wallet) | **no wallet-side cancel**: the wallet sends nothing; the merchant's charge is the payment request. Only the merchant can cancel it, with `softpos.cancelPayment` before their charge is sent | — |
 
 **A cancelled call ends `'NOT_SENT'` / `CANCELLED`**, with no `responseCode` — nothing was sent and
@@ -3394,7 +3394,7 @@ See `src/cancel.ts` (the answer → action rule, unit-tested) and the three scre
 | Merchant registration + QR rails | ✅ | ✅ |
 | Receipt QR | PNG (`qrCodeBase64`) | payload (`qrPayload`) |
 | `appleTeamId` | — | required |
-| `wallet.setActiveToken` answering `FAILED` / `CARD_DATA_MISSING` (card listed, payment data missing) | ✅ | — (only `CARD_NOT_FOUND`) |
+| `wallet.setActiveToken` answering `FAILED` / `CARD_DATA_MISSING` (token listed, payment data missing) | ✅ | — (only `CARD_NOT_FOUND`) |
 | `CustomerQrChargeOutcome.message` | ✅ | ✅ |
 | `merchantOrderId` (required) on `chargeCustomerQr` | ✅ | ✅ |
 | `merchantOrderId` (required) on `tap.start` | ✅ | ✅ |
@@ -3435,9 +3435,9 @@ the 30-day window is measured from the transaction date rather than from time sp
   compile-time format-string checking the clang in Xcode 26 rejects (fixed upstream in fmt
   11.1, which React Native picks up in 0.83). Either build with an earlier Xcode, move to
   React Native 0.83+, or copy the `post_install` patch this sample carries in `ios/Podfile`.
-- **Device reads as "card not supported" at a terminal while your app is closed** —
+- **Device reads as "token not supported" at a terminal while your app is closed** —
   expected: any NFC phone answers at protocol level; nothing is charged and no data is
-  read. Only your armed pay screen presents an actual card.
+  read. Only your armed pay screen presents an actual token.
 - **Tap works on first launch, then stops after reload** — call `Veyra.initialize`
   (with the signed-in `customerId`) again on app start (this sample's `src/session.tsx`
   pattern); the SDK re-attaches to the recreated native screen.

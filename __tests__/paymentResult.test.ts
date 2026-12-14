@@ -68,7 +68,7 @@ describe('tapResultToParams', () => {
     expect(params.title).toBe('Payment Successful');
     expect(params.amountMinorUnits).toBe(250_00);
     expect(params.receiptFor).toBe('REF-1');
-    expect(params.details).toEqual(['Card: AFRIGO', 'Reference: REF-1']);
+    expect(params.details).toEqual(['Token: AFRIGO', 'Reference: REF-1']);
     // No supported flag ⇒ nothing to wait for on the result screen.
     expect(params.creditConfirmation).toBeUndefined();
   });
@@ -275,7 +275,7 @@ describe('walletPaymentToParams', () => {
     expect(walletPaymentToParams(outcome(), 300).receiptFor).toBeUndefined();
   });
 
-  it('tells the payer to add the card again when it is not bound to this phone', () => {
+  it('tells the payer to add the token again when it is not bound to this phone', () => {
     const params = walletPaymentToParams(
       outcome({ approved: false, responseCode: null, responseStatus: 'NOT_SENT', responseStatusReason: 'DEVICE_NOT_BOUND' }),
       300

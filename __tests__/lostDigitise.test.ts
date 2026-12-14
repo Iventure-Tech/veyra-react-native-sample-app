@@ -1,5 +1,5 @@
 /**
- * Which add-card failures leave a card on the server that this phone never received, and so are
+ * Which add-token failures leave a token on the server that this phone never received, and so are
  * switched off with wallet.deactivateDigitise(clientRequestId).
  */
 import { describe, expect, it } from '@jest/globals';

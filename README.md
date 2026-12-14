@@ -8,17 +8,17 @@ demonstrates both sides of a contactless payment:
 - **Get paid (SoftPOS merchant):** registration & profile, NFC tap acceptance, get-paid
   QR (merchant-presented), charging a customer's payment QR (consumer-presented),
   transaction history and receipt QRs.
-- **Pay (wallet customer):** add card (account tokenisation), token activation, Android
-  NFC tap-to-pay, scan-to-pay, show-QR-to-pay, card states, transaction history.
+- **Pay (wallet customer):** add token (account tokenisation), token activation, Android
+  NFC tap-to-pay, scan-to-pay, show-QR-to-pay, token states, transaction history.
 
-> Tap-to-**pay** (card emulation) is not available on iOS — Apple restricts card
+> Tap-to-**pay** (card emulation) is not available on iOS — Apple restricts token
 > emulation — so the iOS wallet pays by QR. Tap **acceptance** works on NFC-capable
 > iPhones.
 
 > **Never integrate the native Veyra AARs or XCFramework directly in a React Native
 > app.** The native SDK arms and disarms the device's NFC payment modes by following
 > native screen lifecycle, which a React Native app's JavaScript navigation does not
-> exercise — the device could stay armed as a payment card after the user leaves your
+> exercise — the device could stay armed as a payment token after the user leaves your
 > payment screen. The React Native SDK's **session hooks** (`usePaySession` /
 > `useGetPaidSession`, used on this app's payment screens) bridge screen focus into the
 > SDK's mode management; that is the supported integration.
@@ -119,7 +119,7 @@ provider reports a failure — is in [§4.2 of the Developer Guide](DEVELOPER-GU
 | `src/provider.ts` | How the SDKs reach Veyra: the one provider the app passes (`appProvider()`), and the two providers (`VeyraAssertionProvider`, `VeyraProxyProvider`) that call your bank backend |
 | `src/screens/HomeScreen.tsx` | Customer bar (signed in as / Switch / Sign out / Sign in); payment entry points disabled while signed out |
 | `src/screens/GetPaidScreen.tsx` | The merchant flow — `useGetPaidSession` + all three acceptance rails |
-| `src/screens/PayScreen.tsx` | The wallet flow — `usePaySession`, card states, tap arming |
+| `src/screens/PayScreen.tsx` | The wallet flow — `usePaySession`, token states, tap arming |
 | `src/screens/AddCardScreen.tsx` | Digitisation + activation |
 | `src/screens/ScanToPayScreen.tsx` / `ShowToPayScreen.tsx` | The wallet QR rails |
 | `src/screens/PaymentResultScreen.tsx` + `src/paymentResult.ts` | Where every rail's terminal outcome lands, and when a receipt may be offered |

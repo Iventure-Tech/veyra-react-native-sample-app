@@ -270,8 +270,8 @@ export function tapResultToParams(
         message: result.message ?? 'Transaction approved',
         amountMinorUnits,
         details: lines(
-          result.cardScheme && `Card: ${result.cardScheme}`,
-          result.maskedTokenLast4 && `Card number: ${result.maskedTokenLast4}`,
+          result.cardScheme && `Token: ${result.cardScheme}`,
+          result.maskedTokenLast4 && `Token number: ${result.maskedTokenLast4}`,
           reference && `Reference: ${reference}`
         ),
         receiptFor: reference,
@@ -499,7 +499,7 @@ export function walletPaymentToParams(
     };
   }
   if (stated === 'NOT_SENT') {
-    // Never reached Veyra: nothing was paid. A card this phone cannot pay with gets the
+    // Never reached Veyra: nothing was paid. A token this phone cannot pay with gets the
     // add-it-again advice; anything else says why and lets the payer try again.
     if (outcome.responseStatusReason === 'DEVICE_NOT_BOUND') {
       return {
@@ -558,11 +558,11 @@ export function walletPaymentToParams(
 }
 
 /**
- * What the payer is told when the backend will not give a card payment keys on this phone (it
+ * What the payer is told when the backend will not give a token payment keys on this phone (it
  * was added on another device, or before the app was reinstalled). One wording on every rail:
- * neither going online nor a smaller amount helps, so the advice is to add the card again.
+ * neither going online nor a smaller amount helps, so the advice is to add the token again.
  */
-export const DEVICE_NOT_BOUND_TITLE = "This card can't pay on this phone";
+export const DEVICE_NOT_BOUND_TITLE = "This token can't pay on this phone";
 export const DEVICE_NOT_BOUND_MESSAGE =
   'It was added on another device or before the app was reinstalled. Remove it and add it again on this phone.';
 

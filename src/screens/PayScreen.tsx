@@ -14,23 +14,23 @@ import { DEVICE_NOT_BOUND_MESSAGE, DEVICE_NOT_BOUND_TITLE } from '../paymentResu
 import { theme } from '../theme';
 import { Busy, Button, formatAmount, Section } from '../ui';
 
-// How often the focused Pay screen re-reads the card list — card state can move without user
+// How often the focused Pay screen re-reads the token list — token state can move without user
 // action (LUK refresh, status sync), and this bounds how stale a long-parked screen can get.
-// Sized against the LUK expiry (24 h): a couple of hours is plenty to catch a card freezing
+// Sized against the LUK expiry (24 h): a couple of hours is plenty to catch a token freezing
 // or unfreezing, without pointless churn (instructor decision, 2026-08-07).
 const CARD_LIST_RELOAD_MS = 7_200_000; // 2 hours
 
 /**
  * The wallet screen. `usePaySession` keeps tap-to-pay armed only while this screen is
- * focused; selecting a card (Android) arms it for tapping. Cards with
+ * focused; selecting a token (Android) arms it for tapping. Tokens with
  * `requiresOnline` are greyed out — the SDK restores them by itself.
  *
- * `setActiveToken` is what arms a card for this app run: it is how the SDK learns which card
- * a tap should use and where the tap callbacks are delivered. Storage remembering the card
- * from a previous run is not the same thing, so the screen re-arms the remembered card on
+ * `setActiveToken` is what arms a token for this app run: it is how the SDK learns which token
+ * a tap should use and where the tap callbacks are delivered. Storage remembering the token
+ * from a previous run is not the same thing, so the screen re-arms the remembered token on
  * every focus rather than only when the user picks a different one.
  *
- * The screen also watches every card still awaiting activation, so one activated out of band
+ * The screen also watches every token still awaiting activation, so one activated out of band
  * (call centre, issuer app) turns tappable here without the user reloading. Those observers
  * poll, so they follow the screen: paused when it blurs, resumed on focus, stopped when it
  * unmounts.
@@ -54,8 +54,8 @@ export function PayScreen({
   useFocusEffect(reload);
 
   // The SDK now pushes both of the changes this screen used to discover only by re-reading:
-  // the issuer suspending or reactivating a card, and its payment keys running out or being
-  // replenished. Subscribed once here (not per card) — the case that matters is a card changing
+  // the issuer suspending or reactivating a token, and its payment keys running out or being
+  // replenished. Subscribed once here (not per token) — the case that matters is a token changing
   // while this screen is already up, which is precisely when no re-read is coming.
   useEffect(() => {
     const subs = [
@@ -76,7 +76,7 @@ export function PayScreen({
     return () => clearInterval(id);
   }, [focused, reload]);
 
-  // Re-arm the remembered card whenever this screen becomes the payment screen. Runs after
+  // Re-arm the remembered token whenever this screen becomes the payment screen. Runs after
   // usePaySession above, so the pay session setActiveToken requires is already open.
   useEffect(() => {
     if (!focused || !activeId || activeId === armedId) return;
@@ -85,7 +85,7 @@ export function PayScreen({
       .then((selection) => {
         if (selection.responseStatus === 'APPROVED') setArmedId(activeId);
         else if (selection.responseStatusReason === 'CARD_DATA_MISSING') {
-          Alert.alert('Card unavailable', selection.message ?? 'Remove this card and add it again.');
+          Alert.alert('Token unavailable', selection.message ?? 'Remove this token and add it again.');
           reload();
         }
       })
@@ -97,12 +97,12 @@ export function PayScreen({
     if (!focused) setArmedId(null);
   }, [focused]);
 
-  // A payment refused before anything was sent, for the card that would pay. Registered per card
-  // — a handler hears only its own token — and released when the card changes or the screen goes.
+  // A payment refused before anything was sent, for the token that would pay. Registered per token
+  // — a handler hears only its own token — and released when the token changes or the screen goes.
   //
   // The two causes are kept apart deliberately, because the advice differs: connecting fixes
   // `requireOnline`, and can never fix `amountExceedCardLimit`, whose cap is provisioned with the
-  // card. Telling the payer to go online for the second sends them round a loop that cannot work.
+  // token. Telling the payer to go online for the second sends them round a loop that cannot work.
   useEffect(() => {
     const tur = cards?.find((c) => c.tokenUniqueReference === activeId)?.tokenUniqueReference;
     if (!tur) return;
@@ -110,20 +110,20 @@ export function PayScreen({
       if (refusal.type === 'requireOnline') {
         Alert.alert(
           'Connect to the internet',
-          `This card needs to refresh before it can pay ${formatAmount(refusal.amountMinorUnits)}.`
+          `This token needs to refresh before it can pay ${formatAmount(refusal.amountMinorUnits)}.`
         );
       } else if (refusal.type === 'amountExceedCardLimit') {
         Alert.alert(
-          'Amount too large for this card',
+          'Amount too large for this token',
           refusal.cardLimitMinorUnits
-            ? `This card can pay at most ${formatAmount(refusal.cardLimitMinorUnits)} in one payment — try a smaller amount, or another card.`
-            : 'Try a smaller amount, or another card.'
+            ? `This token can pay at most ${formatAmount(refusal.cardLimitMinorUnits)} in one payment — try a smaller amount, or another token.`
+            : 'Try a smaller amount, or another token.'
         );
       } else {
         // deviceNotBound: neither going online nor a smaller amount helps.
         Alert.alert(DEVICE_NOT_BOUND_TITLE, DEVICE_NOT_BOUND_MESSAGE);
       }
-      // A refusal can change what the card list should show (a spent key flips requiresOnline),
+      // A refusal can change what the token list should show (a spent key flips requiresOnline),
       // so re-read rather than leaving a stale row on the screen taps happen on.
       reload();
     });
@@ -131,7 +131,7 @@ export function PayScreen({
   }, [cards, activeId, reload]);
 
   // ── Activation observers ────────────────────────────────────────────────────
-  // One per card still awaiting activation. Held in a ref (not state) because the
+  // One per token still awaiting activation. Held in a ref (not state) because the
   // pause/resume/stop effects must act on the current set without re-running when it changes.
   const observed = useRef<Set<string>>(new Set());
 
@@ -149,13 +149,13 @@ export function PayScreen({
     for (const ref of pending) {
       if (observed.current.has(ref)) continue;
       observed.current.add(ref);
-      // Each callback ends the observation, so the card leaves the observed set either way.
+      // Each callback ends the observation, so the token leaves the observed set either way.
       wallet
         .observeActivation(
           ref,
           () => {
             observed.current.delete(ref);
-            reload(); // the card is tappable now — refresh so it stops rendering as pending
+            reload(); // the token is tappable now — refresh so it stops rendering as pending
           },
           () => observed.current.delete(ref),
           () => observed.current.delete(ref)
@@ -165,7 +165,7 @@ export function PayScreen({
   }, [cards, reload]);
 
   // Polling follows the screen. The SDK keeps the 5-minute timeout clock running while
-  // paused, so a card activated during the pause is still picked up on the next resume.
+  // paused, so a token activated during the pause is still picked up on the next resume.
   useEffect(() => {
     observed.current.forEach((ref) => {
       const call = focused ? wallet.resumeActivationObserver(ref) : wallet.pauseActivationObserver(ref);
@@ -185,14 +185,14 @@ export function PayScreen({
 
   useEffect(() => {
     // Tap-to-pay is Android-only: on iOS observeTapEvents throws UNSUPPORTED_ON_PLATFORM, so subscribe
-    // only where the card can be tapped.
+    // only where the token can be tapped.
     if (Platform.OS !== 'android') return;
     const sub = wallet.observeTapEvents((e: WalletTapEvent) => {
       if (e.type === 'transactionStarted') setTapStatus('Paying…');
       if (e.type === 'transactionCompleted') {
         setTapStatus(null);
         Alert.alert(e.status, `${e.message ?? ''} ${e.amountMinorUnits ? formatAmount(e.amountMinorUnits) : ''}`.trim());
-        // A tap can change card state (a card that spent its last payment key flips to
+        // A tap can change token state (a token that spent its last payment key flips to
         // `requiresOnline`, and the recent-transactions preview grows) — re-read the list so
         // that renders here, on the screen taps happen on, not on the next navigation.
         reload();
@@ -202,23 +202,23 @@ export function PayScreen({
   }, [reload]);
 
   const removeCard = (card: Token) => {
-    Alert.alert('Remove this card?', 'The token is deactivated on the backend and removed from this device.', [
+    Alert.alert('Remove this token?', 'The token is deactivated on the backend and removed from this device.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
         style: 'destructive',
         onPress: async () => {
           try {
-            // Remove names the add-card attempt that created the card; on APPROVED the SDK removes
-            // the card from this phone. A card with no recorded id is removed by its token reference.
+            // Remove names the add-token attempt that created the token; on APPROVED the SDK removes
+            // the token from this phone. A token with no recorded id is removed by its token reference.
             const clientRequestId = await getCardRequestId(card.tokenUniqueReference).catch(() => null);
             const removal = clientRequestId
               ? await wallet.deactivateDigitise(clientRequestId)
               : await wallet.deactivateToken(card.tokenUniqueReference);
-            // Only APPROVED removed the card; anything else leaves it in the wallet, so say why.
+            // Only APPROVED removed the token; anything else leaves it in the wallet, so say why.
             if (removal.responseStatus !== 'APPROVED') {
               Alert.alert(
-                'Card not removed',
+                'Token not removed',
                 removal.responseStatusReason === 'NO_NETWORK_CONNECTION'
                   ? 'No internet connection — connect and try again.'
                   : `${removal.message ?? 'The card was not removed'} (${removal.responseStatusReason ?? removal.responseStatus})`
@@ -229,7 +229,7 @@ export function PayScreen({
             reload();
           } catch (e) {
             // Only a setup mistake rejects.
-            Alert.alert('Could not remove card', (e as Error).message);
+            Alert.alert('Could not remove token', (e as Error).message);
           }
         },
       },
@@ -238,11 +238,11 @@ export function PayScreen({
 
   const selectCard = async (card: Token) => {
     try {
-      // Android: arms tap-to-pay for this card (needs the pay session — mounted above).
+      // Android: arms tap-to-pay for this token (needs the pay session — mounted above).
       const selection = await wallet.setActiveToken(card.tokenUniqueReference);
       // An answer: FAILED / CARD_NOT_FOUND (gone from this wallet) or CARD_DATA_MISSING (add it again).
       if (selection.responseStatus !== 'APPROVED') {
-        Alert.alert('Cannot select card', `${selection.message ?? 'This card cannot be selected'} (${selection.responseStatusReason ?? selection.responseStatus})`);
+        Alert.alert('Cannot select token', `${selection.message ?? 'This card cannot be selected'} (${selection.responseStatusReason ?? selection.responseStatus})`);
         reload();
         return;
       }
@@ -250,17 +250,17 @@ export function PayScreen({
       setArmedId(card.tokenUniqueReference);
     } catch (e) {
       // Only a setup error rejects.
-      Alert.alert('Cannot select card', (e as Error).message);
+      Alert.alert('Cannot select token', (e as Error).message);
     }
   };
 
-  if (cards === null) return <Busy label="Loading cards…" />;
+  if (cards === null) return <Busy label="Loading tokens…" />;
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {cards.length === 0 && (
-        <Section title="No cards yet">
-          <Text style={styles.body}>Add your bank account as a contactless card.</Text>
+        <Section title="No tokens yet">
+          <Text style={styles.body}>Add your bank account as a contactless token.</Text>
         </Section>
       )}
       {cards.map((card) => {
@@ -274,7 +274,7 @@ export function PayScreen({
             </Text>
             {card.requiresActivation && <Text style={styles.cardNote}>Needs activation</Text>}
             {card.requiresOnline && <Text style={styles.cardNote}>Go online to pay</Text>}
-            {card.cardDataMissing && <Text style={styles.cardNote}>Remove this card and add it again</Text>}
+            {card.cardDataMissing && <Text style={styles.cardNote}>Remove this token and add it again</Text>}
             {!card.isActive && !card.requiresActivation && !card.cardDataMissing && <Text style={styles.cardNote}>{card.status ?? 'Inactive'}</Text>}
             {!blocked && !active && <Button title="Use for tap" onPress={() => selectCard(card)} />}
             {active && <Text style={styles.cardNote}>Ready to tap ✓</Text>}
@@ -289,7 +289,7 @@ export function PayScreen({
             {!blocked && (
               <Button title="Show QR to pay" onPress={() => navigation.navigate('ShowToPay', { tokenUniqueReference: card.tokenUniqueReference })} />
             )}
-            <Button title="Remove card" destructive onPress={() => removeCard(card)} />
+            <Button title="Remove token" destructive onPress={() => removeCard(card)} />
           </View>
         );
       })}
@@ -297,7 +297,7 @@ export function PayScreen({
       {tapStatus && <Busy label={tapStatus} />}
 
       <Section title="Actions">
-        <Button title="Add card" onPress={() => navigation.navigate('AddCard')} />
+        <Button title="Add token" onPress={() => navigation.navigate('AddCard')} />
         <Button title="Scan to pay" onPress={() => navigation.navigate('ScanToPay')} />
         <Button title="Receipts" onPress={() => navigation.navigate('WalletReceipts')} />
       </Section>

@@ -67,7 +67,7 @@ export const VEYRA_PROVIDER: ProviderSettings = {
   password: '',
 };
 
-/** Test prefill for the add-card and register-merchant forms (from your onboarding pack). */
+/** Test prefill for the add-token and register-merchant forms (from your onboarding pack). */
 export const SAMPLE_ACCOUNT = {
   accountNumber: '0123456789',
   institutionCode: '000013',

@@ -90,7 +90,7 @@ export function ReceiptDetail(props: {
     ['Type', r.transactionType],
     ['Status', r.transactionStatus],
     ['Time', r.transactionTime],
-    ['Card', r.maskedToken],
+    ['Token', r.maskedToken],
     ['Reference', r.merchantTransactionReference],
     ['Transaction ID', r.transactionId],
     ['Credit transaction ID', r.creditTransactionId],

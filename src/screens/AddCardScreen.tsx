@@ -20,7 +20,7 @@ import { Busy, Button, Field, FormScrollView, Section } from '../ui';
 type Step = 'form' | 'banks' | 'digitising' | 'chooseMethod' | 'enterCode' | 'waiting';
 
 /**
- * Add card: eligibility pre-check → digitise → request activation code → activate
+ * Add token: eligibility pre-check → digitise → request activation code → activate
  * (or observe). The bank picker fills the institution code from the issuer list.
  */
 export function AddCardScreen({
@@ -33,7 +33,7 @@ export function AddCardScreen({
   // The SDK hashes that value and the issuer compares it against the email/phone it holds for the
   // account, so a placeholder can never match and costs the digitisation its identity-match signal.
   // Customer id, account holder name and BVN are as the user enters them (pre-filled, editable).
-  // The customer id is the customer this card is added for: signed in to the SDK on submit, and
+  // The customer id is the customer this token is added for: signed in to the SDK on submit, and
   // sent as the consumer identifier.
   const { session, signInAs } = useSession();
   const [form, setForm] = useState({ ...SAMPLE_ACCOUNT, customerId: session.customerId });
@@ -97,7 +97,7 @@ export function AddCardScreen({
     }
     setStep('digitising');
     try {
-      // The card belongs to the customer entered here: sign them in first (switching the SDK if
+      // The token belongs to the customer entered here: sign them in first (switching the SDK if
       // someone else was signed in), so it is added to that customer's wallet.
       await signInAs(customerId);
       // Eligibility pre-check: a declined account never reaches digitise.
@@ -155,18 +155,18 @@ export function AddCardScreen({
       if (!result.isApproved && !result.requiresActivation) {
         // Digitise is never PENDING: DECLINED, FAILED, or NOT_SENT (never reached Veyra — retry as is).
         let detail = `${result.message ?? 'Not approved'} (${result.responseStatusReason ?? result.responseStatus ?? '-'})`;
-        // Sent, but no usable answer: the server may have created a card this phone never
+        // Sent, but no usable answer: the server may have created a token this phone never
         // received. Switch it off by this attempt's id; the next "Add" is a new attempt.
         if (shouldDeactivateLostDigitise(result) && result.clientRequestId) {
           const cleanup = await wallet.deactivateDigitise(result.clientRequestId);
           const answer = [cleanup.responseStatus, cleanup.responseStatusReason].filter(Boolean).join(' / ');
-          detail += `\nAny card this attempt created was switched off: ${answer}`;
+          detail += `\nAny token this attempt created was switched off: ${answer}`;
         }
-        Alert.alert(result.responseStatus === 'NOT_SENT' ? 'Card not added' : 'Declined', detail);
+        Alert.alert(result.responseStatus === 'NOT_SENT' ? 'Token not added' : 'Declined', detail);
         setStep('form');
         return;
       }
-      // "Remove card" later names this add-card attempt by its id. Losing it only means the card is
+      // "Remove token" later names this add-token attempt by its id. Losing it only means the token is
       // removed by its token reference instead, so a storage failure doesn't fail the add.
       await recordCardRequestId(result).catch(() => {});
       setTokenRef(result.tokenUniqueReference);
@@ -174,12 +174,12 @@ export function AddCardScreen({
         setMethods(result.activationMethods);
         setStep('chooseMethod');
       } else {
-        Alert.alert('Card added', 'Your card is ready to pay.');
+        Alert.alert('Token added', 'Your token is ready to pay.');
         navigation.goBack();
       }
     } catch (e) {
       // Only a setup mistake rejects.
-      Alert.alert('Add card failed', (e as VeyraError).message);
+      Alert.alert('Add token failed', (e as VeyraError).message);
       setStep('form');
     }
   };
@@ -229,7 +229,7 @@ export function AddCardScreen({
       await wallet.observeActivation(
         tokenRef,
         () => {
-          Alert.alert('Card activated', 'Your card is ready to pay.');
+          Alert.alert('Token activated', 'Your token is ready to pay.');
           navigation.goBack();
         },
         () => setStep('enterCode')
@@ -247,7 +247,7 @@ export function AddCardScreen({
     try {
       const response = await wallet.activate(tokenRef, code);
       if (response.status === 'SUCCESS') {
-        Alert.alert('Card activated', 'Your card is ready to pay.');
+        Alert.alert('Token activated', 'Your token is ready to pay.');
         navigation.goBack();
       } else {
         // failureCode says what to do (CODE_INVALID: try again; CODE_EXPIRED: resend…); a NOT_SENT
@@ -292,13 +292,13 @@ export function AddCardScreen({
           <Field label="Email" value={form.emailAddress} onChangeText={(v) => setForm({ ...form, emailAddress: v })} keyboardType="email-address" />
           <Field label="Mobile number" value={form.mobileNumber} onChangeText={(v) => setForm({ ...form, mobileNumber: v })} keyboardType="phone-pad" />
           <Field label="Address" value={form.accountHolderAddress} onChangeText={(v) => setForm({ ...form, accountHolderAddress: v })} />
-          <Button title="Add card" onPress={digitise} />
+          <Button title="Add token" onPress={digitise} />
         </Section>
       )}
 
       {step === 'digitising' && (
-        <Section title="Adding your card">
-          <Busy label="Checking eligibility and adding your card…" />
+        <Section title="Adding your token">
+          <Busy label="Checking eligibility and adding your token…" />
           {!cancelRefused && <Button title="Cancel" destructive onPress={cancelDigitise} />}
           {cancelRefused && <Text style={styles.body}>{CANNOT_CANCEL_MESSAGE} — waiting for the result.</Text>}
         </Section>

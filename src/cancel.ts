@@ -1,6 +1,6 @@
 /**
  * What a screen does with the SDK's answer to a cancel — one rule for every Cancel button in this
- * app (card tap, customer-QR charge, payment-QR create, scan-to-pay, add card).
+ * app (token tap, customer-QR charge, payment-QR create, scan-to-pay, add token).
  *
  * A call can be cancelled only while its request is still on the device. The cancel's answer is
  * not the call's outcome: the call still delivers its own result (a cancelled one ends `NOT_SENT` /
@@ -54,7 +54,7 @@ export function isCancelledOutcome(
 }
 
 /**
- * A fresh reference (a random UUID) for one add-card attempt. Pass it as the digitise's
+ * A fresh reference (a random UUID) for one add-token attempt. Pass it as the digitise's
  * `clientRequestId` so the attempt can be cancelled with `wallet.cancelDigitise(clientRequestId)`;
  * without one the SDK generates its own and the attempt cannot be cancelled.
  */

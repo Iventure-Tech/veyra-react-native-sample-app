@@ -3,10 +3,10 @@ import { Alert, Platform } from 'react-native';
 import { check, PERMISSIONS, request, requestMultiple, RESULTS } from 'react-native-permissions';
 
 /**
- * Asks for location once, before the first payment or card added, with a short explanation first.
+ * Asks for location once, before the first payment or token added, with a short explanation first.
  *
  * The Veyra SDK never asks for a permission itself: it sends the phone's location with each payment,
- * card added and key refresh when the app already holds it, and reports it as unavailable otherwise.
+ * token added and key refresh when the app already holds it, and reports it as unavailable otherwise.
  * That evidence helps the payment's fraud checks, which isn't obvious to a user, so the app explains
  * before the system prompt (Google Play asks for this). Asked once: whatever the answer, the flow
  * carries on, and a "no" is never asked again here; the user can still allow it in Settings.
@@ -16,7 +16,7 @@ const ASKED_KEY = 'veyra_bank_location_asked';
 
 export const LOCATION_ASK_TITLE = 'Help protect your payments';
 export const LOCATION_ASK_MESSAGE =
-  "Veyra Bank sends your phone's location with each payment and card you add. " +
+  "Veyra Bank sends your phone's location with each payment and token you add. " +
   'It helps check that each payment is really yours. You can change this at any time in Settings.';
 
 const PRIMARY =

@@ -16,7 +16,7 @@ import { theme } from '../theme';
 import { QrTile, Busy, Button, formatAmount, Field, Section } from '../ui';
 
 /**
- * Show a payment QR for the active card (consumer-presented / CPM). While the code is up, the
+ * Show a payment QR for the active token (consumer-presented / CPM). While the code is up, the
  * screen watches the payment's stored row, so the payer sees it charged, then Paid/Declined,
  * without leaving. The SDK does the asking; this screen sends nothing. An expired code blanks
  * (never scannable) with a renewal action.

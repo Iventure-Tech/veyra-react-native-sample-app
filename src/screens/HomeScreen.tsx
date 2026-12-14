@@ -11,7 +11,7 @@ import { Button, Section } from '../ui';
 
 /**
  * Home mounts NO session — so by the SDK's inertness guarantee the device is not armed
- * here: not presenting as a card, not reading cards. The mode readout demonstrates it.
+ * here: not presenting as a token, not reading tokens. The mode readout demonstrates it.
  *
  * The customer bar shows who the app has signed in to the SDK, and switches or signs out.
  * While signed out, Pay / Get paid / merchant settings are disabled — every SDK call would
@@ -89,7 +89,7 @@ export function HomeScreen({
       </Section>
       <Section title="Pay (wallet)">
         <Button
-          title="My cards & pay"
+          title="My tokens & pay"
           disabled={!signedIn}
           onPress={() => beforePayment(() => navigation.navigate('Pay'))}
         />

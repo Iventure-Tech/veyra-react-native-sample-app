@@ -127,13 +127,13 @@ export function GetPaidScreen({
   const onTapEvent = (e: TapEvent) => {
     switch (e.type) {
       case 'cardDetected':
-        setHint('Card detected — hold steady…');
+        setHint('Token detected — hold steady…');
         break;
       case 'cardContactLost':
-        setHint('Hold the card steady against the phone');
+        setHint('Hold the token steady against the phone');
         break;
       case 'unsupportedCard':
-        setHint('Card not supported — try another card');
+        setHint('Token not supported — try another token');
         break;
       case 'sendingRequestOnline':
         setHint('Contacting your bank…');
@@ -206,7 +206,7 @@ export function GetPaidScreen({
       });
       if (!ended) {
         setRail('tap');
-        setHint('Ask the customer to tap their phone or card');
+        setHint('Ask the customer to tap their phone or token');
       }
     } catch (e) {
       // Only a setup mistake rejects; a refusal (blank order id, the other mode busy) arrives as
@@ -219,7 +219,7 @@ export function GetPaidScreen({
   /**
    * Cancel names the payment by the order id it was started with — the same call for the tap, the
    * MPM QR create and the customer-QR charge. A payment can be cancelled only while it is still on
-   * the device (waiting for a tap, reading the card, the moment between the read and the send,
+   * the device (waiting for a tap, reading the token, the moment between the read and the send,
    * authentication); once sent it runs to its normal result.
    */
   const cancelPayment = async () => {

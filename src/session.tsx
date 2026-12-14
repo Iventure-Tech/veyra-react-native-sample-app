@@ -25,10 +25,10 @@ interface SessionApi {
   session: DemoSession;
   /** True while an initialise / sign-out call is in flight. */
   busy: boolean;
-  /** Log the current customer in again: the SDK opens their cards and merchant. */
+  /** Log the current customer in again: the SDK opens their tokens and merchant. */
   signIn(): Promise<void>;
   /**
-   * Log in `customerId` — any id, not only the demo ones (the add-card form takes it as typed).
+   * Log in `customerId` — any id, not only the demo ones (the add-token form takes it as typed).
    * Does nothing when that customer is already signed in; otherwise the SDK switches.
    */
   signInAs(customerId: string): Promise<void>;

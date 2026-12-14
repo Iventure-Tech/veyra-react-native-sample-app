@@ -1,6 +1,6 @@
 /**
  * Veyra Bank neo-bank palette — the same theme as the native sample apps: pure black
- * to match the SoftPOS (white-on-black) and Wallet (black + deep-red cards) flows,
+ * to match the SoftPOS (white-on-black) and Wallet (black + deep-red tokens) flows,
  * one crimson accent unifying all surfaces. Names mirror the Android colors.xml.
  */
 export const theme = {

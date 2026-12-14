@@ -74,7 +74,7 @@ export default function App(): React.JSX.Element {
           <Stack.Screen name="MerchantTransactions" component={MerchantTransactionsScreen} options={{ title: 'Merchant transactions' }} />
           <Stack.Screen name="MerchantSettings" component={MerchantSettingsScreen} options={{ title: 'Merchant settings' }} />
           <Stack.Screen name="Pay" component={PayScreen} options={{ title: 'Pay' }} />
-          <Stack.Screen name="AddCard" component={AddCardScreen} options={{ title: 'Add card' }} />
+          <Stack.Screen name="AddCard" component={AddCardScreen} options={{ title: 'Add token' }} />
           <Stack.Screen name="ScanToPay" component={ScanToPayScreen} options={{ title: 'Scan to pay' }} />
           <Stack.Screen name="ShowToPay" component={ShowToPayScreen} options={{ title: 'Show QR to pay' }} />
           <Stack.Screen name="WalletTransactions" component={WalletTransactionsScreen} options={{ title: 'Transactions' }} />

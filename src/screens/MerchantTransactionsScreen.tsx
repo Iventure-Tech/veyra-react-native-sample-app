@@ -168,10 +168,10 @@ export function MerchantTransactionsScreen({
       ['Reason', detail.responseStatusReason],
       ['Time', detail.transactionTime],
       ['Transaction id', detail.transactionId],
-      ['Card', detail.maskedTokenLast4],
-      // The card's display name — a Veyra token shows e.g. "AFRIGO ****1234". Off EMV 5F20 on
+      ['Token', detail.maskedTokenLast4],
+      // The token's display name — a Veyra token shows e.g. "AFRIGO ****1234". Off EMV 5F20 on
       // a tap, off the scanned QR on CPM, and from the gateway on QR-MPM.
-      ['Cardholder', detail.cardholderName],
+      ['Customer', detail.cardholderName],
       // Whether the merchant's bank confirmed receiving the funds. Null while unconfirmed
       // (the row is simply omitted) — never shown as "not received".
       ['Merchant credit', detail.creditConfirmationStatus],
@@ -257,7 +257,7 @@ export function MerchantTransactionsScreen({
         <Section title={`Receipt — ${receipt.totalAmountFormatted}`}>
           <Text style={styles.ref}>{receipt.merchantName}</Text>
           <Text style={styles.meta}>{receipt.merchantTransactionReference}</Text>
-          {/* The paying card as it presented itself (EMV 5F20) — merchant's copy only. */}
+          {/* The paying token as it presented itself (EMV 5F20) — merchant's copy only. */}
           {!!receipt.cardholderName && (
             <Text style={styles.meta}>{receipt.cardholderName}</Text>
           )}

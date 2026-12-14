@@ -101,7 +101,7 @@ Granting location is the one thing your app controls.
 
 | Group | Signals |
 |---|---|
-| Phone and app | form factor (phone, tablet, watch or other), OS version and build, model, manufacturer, your app's id, version and build, the SDK version, uptime; on card calls, when the app was first installed. Android adds the security patch level and the signing certificate digest; iOS the team id you configured (`appleTeamId`) |
+| Phone and app | form factor (phone, tablet, watch or other), OS version and build, model, manufacturer, your app's id, version and build, the SDK version; on card calls, when the app was first installed. Android adds uptime, the security patch level and the signing certificate digest; iOS the team id you configured (`appleTeamId`) |
 | Integrity | rooted or jailbroken (and what was found), emulator or simulator, debugger attached, a hooking framework in the process; Android adds developer options and USB debugging |
 | Location | position, accuracy, age of the fix, mock location; only with your app's location permission |
 | Network | network type, VPN active, the phone's public IP address; Android adds SIM state, country and operator code (mobile country and network code) |
@@ -162,6 +162,13 @@ OS build, app id and version); the phone's public IP address, which Cloudflare a
 looks it up; on Android, the package names of accessibility services that are switched on; and the
 device-state facts in the table above. The SDK reads nothing on other apps' screens and nothing about
 their content.
+
+**The SDK's privacy manifest (iOS).** From 3.0.11 the iOS SDK ships Apple's privacy manifest,
+`PrivacyInfo.xcprivacy`, in the `VeyraSdkReactNative_Privacy` resource bundle, and Xcode adds it to your
+app's privacy report; there is nothing to add to your project. It declares no tracking, two "required
+reason" APIs (user defaults, `CA92.1`; file timestamps, `C617.1`) and the data the SDK sends to Veyra, all
+for app functionality and not used for tracking: precise and approximate location, the device ID, name, email address, phone number, physical address, user ID, payment info (bank account number), other financial info (BVN) and other diagnostic data. It doesn't fill in your App Store privacy details
+for you.
 
 ### Expo
 
